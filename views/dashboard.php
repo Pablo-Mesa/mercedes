@@ -20,7 +20,14 @@
 ?>
 
 <!-- barra superior horizontal -->
-<div class="row-bar" style="display:flex; align-items:center; justify-content:space-between;">
+<div class="row-bar"
+     id="sse-dashboard-root"
+     data-mes="<?= (int)($_GET['mes'] ?? date('n')) ?>"
+     data-grupo-id="<?= htmlspecialchars($_GET['grupo_id'] ?? '') ?>"
+     data-ultimo-id="<?= (int)($ultimoIdMes ?? 0) ?>"
+     data-stream-url="<?= BASE_PATH ?>/dashboard/stream"
+     style="display:flex; align-items:center; justify-content:space-between;">
+
   <!-- titulo punto de control -->
   <?php if (!empty($toolAsistenciasEnabled)): ?>
     <p class="p-p0 row-left">
@@ -131,3 +138,6 @@
     <p><span class="img-nav-icon" ><?= render_icon('envios', 'nav-icon') ?></span> Total envíos en el mes: <?= $resumenMensual['total_envios_mes'] ?></p>
     <p"><span class="img-nav-icon" ><?= render_icon('tarifas', 'nav-icon') ?></span> Costo total del mes: Gs. <?= number_format((float)$resumenMensual['total_costo_mes'], 0, ',', '.') ?></p>
 </div>
+
+<script src="<?= BASE_PATH ?>/public/js/notificaciones-audio.js"></script>
+<script src="<?= BASE_PATH ?>/public/js/dashboard-sse.js"></script>

@@ -48,7 +48,9 @@ class RiderProduccionController extends BaseController {
         $grupos = $this->gruposModel->getByRider($riderId);
 
         // Resumen por grupo
-        $resumenGrupos = $this->produccionModel->getResumenPorGrupo($riderId, $fecha, $grupoId);
+        $resumenGrupos = $this->produccionModel->getResumenPorGrupo($riderId, $fecha, $grupoId);        
+
+        $ultimoIdInicial = $this->produccionModel->getMaxIdByFecha($fecha ?? date('Y-m-d'));
 
         $view = 'rider_produccion/index';
         require __DIR__ . '/../views/layouts/main.php';
@@ -90,6 +92,31 @@ class RiderProduccionController extends BaseController {
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function stream(): void
+    {
+        require_once __DIR__ . '/../helpers/SseStreamHelper.php';
+
+        $riderUserId = (int) ($_SESSION['user_id'] ?? 0);
+        $fecha = $_GET['fecha'] ?? date('Y-m-d');
+        $ultimoId = isset($_SERVER['HTTP_LAST_EVENT_ID'])
+            ? (int) $_SERVER['HTTP_LAST_EVENT_ID']
+            : (int) ($_GET['ultimo_id'] ?? 0);
+
+        SseStreamHelper::iniciarCabeceras();
+        SseStreamHelper::ejecutarBucle(
+            $ultimoId,
+            'nueva_produccion',
+            function ($idActual) use ($fecha, $riderUserId) {
+                return $this->produccionModel->getNuevasProduccionesSSE($idActual, $fecha, null, $riderUserId);
+            },
+            25,
+            function () use ($fecha, $riderUserId) {
+                return $this->produccionModel->getHuellaEstadoDia($fecha, null, $riderUserId);
+            }
+        );
+        exit;
     }
 
 }

@@ -20,7 +20,14 @@
 </div>
 
 <!-- tabla produccion -->
-<div class="invitados-produccion">
+<div class="invitados-produccion"
+     id="sse-produccion-root"
+     data-modo="invitados"
+     data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>"
+     data-fecha="<?= htmlspecialchars($fechaSeleccionada ?? date('Y-m-d')) ?>"
+     data-stream-url="<?= BASE_PATH ?>/invitados/stream"
+     data-base-path="<?= BASE_PATH ?>">
+
   <?php if (!empty($produccionesResumen)): ?>
     <?php foreach ($produccionesResumen as $grupo): ?>
       <div class="content-wrap">
@@ -106,3 +113,6 @@
     </div>
   <?php endif; ?>
 </div>
+
+<script src="<?= BASE_PATH ?>/public/js/notificaciones-audio.js"></script>
+<script src="<?= BASE_PATH ?>/public/js/produccion-sse.js"></script>

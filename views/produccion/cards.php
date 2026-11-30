@@ -79,10 +79,32 @@ $suma_total_tarifa = 0;
 </div>
 
 <!-- grid tarjetas -->
-<div class="cards-grid w-full">
-  <?php foreach ($produccionesPorRider as $p): ?>
+<div class="cards-grid w-full" 
+     id="sse-produccion-root"
+     data-modo="cards"
+     data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>"
+     data-fecha="<?= htmlspecialchars($fechaSeleccionada) ?>"
+     data-grupo="<?= htmlspecialchars($_GET['grupo'] ?? '') ?>"
+     data-stream-url="<?= BASE_PATH ?>/produccion/stream"
+     data-base-path="<?= BASE_PATH ?>">
+
+    <?php foreach ($produccionesPorRider as $p): ?>
+    <?php 
+      $totalServicios = count($p['facturas']);
+      $pendientes = 0;
+      foreach ($p['facturas'] as $f) {
+        if ((int)$f['rendicion'] === 0) {
+          $pendientes++;
+        }
+      }
+      $totalTarifa = (float)$p['total_tarifa'];
+    ?>
     <!-- tarjeta -->
-    <div class="card">
+    <div class="card"
+         data-rider-card="<?= (int)$p['rider_id'] ?>"
+         data-servicios="<?= $totalServicios ?>"
+         data-pendientes="<?= $pendientes ?>"
+         data-total="<?= $totalTarifa ?>">
     
       <!-- avatar -->
       <img src="<?= BASE_PATH ?>/public/uploads/riders/<?= $p['rider_foto'] ?? 'default.png' ?>" class="card-avatar">
@@ -93,40 +115,32 @@ $suma_total_tarifa = 0;
       <!-- servicios -->
       <div class="crow">
         <p>
-          <span class="badge-hora mb-1">
-            📊 Servicios: <?= count($p['facturas']) ?>
+          <span class="badge-hora mb-1 js-servicios-badge">
+            📊 Servicios: <?= $totalServicios ?>
           </span>
         </p>
         <button class="btn-transparent btn-detalle" 
-                data-rider="<?= $p['rider_id'] ?>" 
-                data-rider-name="<?= htmlspecialchars($p['rider_nombre']) ?>" >
+                data-rider="<?= (int)$p['rider_id'] ?>" 
+                data-rider-name="<?= htmlspecialchars($p['rider_nombre']) ?>">
           🔍
         </button>
       </div>
       
       <!-- pendientes -->
-      <div class="crow mb-1">
+      <div class="crow mb-1 js-pendientes-row">
         <p>
-          <?php 
-            $pendientes = 0;
-            foreach ($p['facturas'] as $f) {
-              if ((int)$f['rendicion'] === 0) {
-                $pendientes++;
-              }
-            }
-          ?>
           <?php if ($pendientes === 0): ?>
-            <span class="badge-hora" style="background: linear-gradient(135deg, #C8E6C9, #A5D6A7);">
+            <span class="badge-hora js-pendientes-badge" style="background: linear-gradient(135deg, #C8E6C9, #A5D6A7);">
               ✅ Pendientes: 0
             </span>
           <?php else: ?>
-            <span class="badge-hora" style="background: linear-gradient(135deg, #FFCC80, #FFF59D);">
+            <span class="badge-hora js-pendientes-badge" style="background: linear-gradient(135deg, #FFCC80, #FFF59D);">
               ⚠️ <strong>Pendientes: <?= $pendientes ?></strong>
             </span>
           <?php endif; ?>
         </p>
         <?php if ($pendientes > 0): ?>            
-          <button class="btn-transparent" data-rider="<?= $p['rider_id'] ?>">⚠️</button>
+          <button class="btn-transparent js-pendientes-warn" data-rider="<?= (int)$p['rider_id'] ?>">⚠️</button>
         <?php endif; ?>          
       </div>
       
@@ -135,13 +149,14 @@ $suma_total_tarifa = 0;
         <p>
           <span class="badge-hora">
             <span class="img-nav-icon"><?= render_icon('totales', 'nav-icon') ?></span>
-            Total: Gs. <strong><?= number_format((float)$p['total_tarifa'], 0, ',', '.') ?></strong>
+            Total: Gs. <strong class="js-total-monto"><?= number_format($totalTarifa, 0, ',', '.') ?></strong>
           </span>
         </p>
-        <!-- <button class="btn-transparent btn-agregar" data-rider="<?= $p['rider_id'] ?>">➕</button> -->
       </div>
+
     </div>
   <?php endforeach; ?>
+
 </div>
 
 <!-- tabla resumen y detalle -->
@@ -228,36 +243,42 @@ $suma_total_tarifa = 0;
   <?php endforeach; ?>
 </div>
 
+
 <!-- resumen produccion -->
 <?php if (!empty($resumenGlobal)): ?>
-  <div class="resumen-produccion">    
+  <div class="resumen-produccion"
+       id="resumen-produccion-global"
+       data-activos="<?= (int)$resumenGlobal['deliverys_activos'] ?>"
+       data-pendientes="<?= (int)$resumenGlobal['pendientes_totales'] ?>"
+       data-pos="<?= (int)$resumenGlobal['pendientes_pos'] ?>"
+       data-efectivo="<?= (int)$resumenGlobal['pendientes_efectivo'] ?>"
+       data-servicios="<?= (int)$resumenGlobal['total_servicios'] ?>"
+       data-total="<?= (float)$resumenGlobal['total_produccion'] ?>">
     <p>
-      <span class="img-nav-icon" ><?= render_icon('riders', 'nav-icon') ?></span> 
-      Deliverys activos: <?= $resumenGlobal['deliverys_activos'] ?>
+      <span class="img-nav-icon"><?= render_icon('riders', 'nav-icon') ?></span> 
+      Deliverys activos: <strong class="js-res-activos"><?= $resumenGlobal['deliverys_activos'] ?></strong>
     </p>
     <div class="rowCol">
       <p>
-        <span class="img-nav-icon" ><?= render_icon('warning', 'nav-icon') ?></span>
-        Pendientes totales: <?= $resumenGlobal['pendientes_totales'] ?> 
+        <span class="img-nav-icon"><?= render_icon('warning', 'nav-icon') ?></span>
+        Pendientes totales: <strong class="js-res-pendientes"><?= $resumenGlobal['pendientes_totales'] ?></strong>
       </p>
       <p>
-        <span class="img-nav-icon" ><?= render_icon('pos', 'nav-icon') ?></span>
-        Cobros con POS: <?= $resumenGlobal['pendientes_pos'] ?> 
+        <span class="img-nav-icon"><?= render_icon('pos', 'nav-icon') ?></span>
+        Cobros con POS: <strong class="js-res-pos"><?= $resumenGlobal['pendientes_pos'] ?></strong>
+      </p>
       <p>
-        <span class="img-nav-icon" ><?= render_icon('tarifas', 'nav-icon') ?></span>
-        Cobros en efectivo: <?= $resumenGlobal['pendientes_efectivo'] ?>
+        <span class="img-nav-icon"><?= render_icon('tarifas', 'nav-icon') ?></span>
+        Cobros en efectivo: <strong class="js-res-efectivo"><?= $resumenGlobal['pendientes_efectivo'] ?></strong>
       </p>
     </div>
     <p>
       <span class="img-nav-icon"><?= render_icon('produccion', 'nav-icon') ?></span>
-      Servicios totales: <?= $resumenGlobal['total_servicios'] ?>
-      <!-- <span class="resumen-turnos">
-        (🌞 <?= $resumenGlobal['mañana'] ?> | 🌙 <?= $resumenGlobal['tarde'] ?> | 🌃 <?= $resumenGlobal['noche'] ?>)
-      </span> -->
+      Servicios totales: <strong class="js-res-servicios"><?= $resumenGlobal['total_servicios'] ?></strong>
     </p>    
     <p>
-      <span class="img-nav-icon" ><?= render_icon('totales', 'nav-icon') ?></span>
-      Total producción: Gs. <?= number_format((float)$resumenGlobal['total_produccion'], 0, ',', '.') ?>
+      <span class="img-nav-icon"><?= render_icon('totales', 'nav-icon') ?></span>
+      Total producción: Gs. <strong class="js-res-total"><?= number_format((float)$resumenGlobal['total_produccion'], 0, ',', '.') ?></strong>
     </p>            
   </div>
 <?php endif; ?>
@@ -444,3 +465,6 @@ $suma_total_tarifa = 0;
     </table>
   </div>
 </div>
+
+<script src="<?= BASE_PATH ?>/public/js/notificaciones-audio.js"></script>
+<script src="<?= BASE_PATH ?>/public/js/produccion-sse.js"></script>

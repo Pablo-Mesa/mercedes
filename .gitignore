@@ -113,6 +113,7 @@ public/uploads/*
 !public/uploads/.htaccess
 public/storage/
 tmp_uploads/
+tree-structure/
 
 # ------------------------------------------------------------
 # 8) Archivos de compilación / artefactos

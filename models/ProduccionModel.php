@@ -903,4 +903,119 @@ class ProduccionModel {
         return array_values($producciones);
     }
 
+    public function getNuevasProduccionesSSE(
+        int $ultimoId,
+        string $fecha,
+        ?int $grupoId = null,
+        ?int $riderUserId = null
+    ): array {
+        $sql = "SELECT 
+                    p.id,
+                    p.fecha_creacion,
+                    DATE_FORMAT(p.fecha_creacion, '%d-%m-%Y') AS fecha_formateada,
+                    DATE_FORMAT(p.fecha_creacion, '%H:%i') AS hora_formateada,
+                    p.id_rider,
+                    r.name AS rider_nombre,
+                    COALESCE(NULLIF(r.foto_perfil, ''), 'default.png') AS rider_foto,
+                    p.id_grupo,
+                    g.nombre AS grupo_nombre,
+                    g.icono AS grupo_icono,
+                    p.id_turno,
+                    tu.turno AS turno_nombre,
+                    t.costo AS tarifa,
+                    a.codigo AS accion_codigo,
+                    a.nombre AS accion_nombre,
+                    a.requiere_factura,
+                    p.total_factura,
+                    p.vuelto,
+                    CASE WHEN a.codigo = 'entrega' THEN 1 ELSE p.rendicion END AS rendicion
+                FROM produccion p
+                JOIN usuarios r ON p.id_rider = r.id AND r.role_id = 3
+                JOIN grupos g ON p.id_grupo = g.id_grupo
+                JOIN turnos tu ON p.id_turno = tu.id
+                JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                JOIN acciones_rider a ON p.id_accion = a.id_accion
+                WHERE p.id > :ultimo_id
+                  AND DATE(p.fecha_creacion) = :fecha";
+
+        $params = [
+            'ultimo_id' => $ultimoId,
+            'fecha'     => $fecha,
+        ];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        if ($riderUserId !== null && $riderUserId > 0) {
+            $sql .= " AND p.id_rider = :rider_id";
+            $params['rider_id'] = $riderUserId;
+        }
+
+        $sql .= " ORDER BY p.id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getMaxIdByFecha(string $fecha): int
+    {
+        $sql = "SELECT COALESCE(MAX(id), 0) FROM produccion WHERE DATE(fecha_creacion) = :fecha";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['fecha' => $fecha]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getMaxIdByMes(int $mes, int $anio, ?int $grupoId = null): int
+    {
+        $sql = "SELECT COALESCE(MAX(id), 0)
+                FROM produccion
+                WHERE MONTH(fecha_creacion) = :mes
+                  AND YEAR(fecha_creacion) = :anio";
+        $params = ['mes' => $mes, 'anio' => $anio];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getHuellaEstadoDia(
+        string $fecha,
+        ?int $grupoId = null,
+        ?int $riderUserId = null
+    ): string {
+        $sql = "SELECT 
+                    COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN a.codigo = 'entrega' THEN 1 ELSE p.rendicion END), 0) AS rendidos
+                FROM produccion p
+                JOIN acciones_rider a ON p.id_accion = a.id_accion
+                WHERE DATE(p.fecha_creacion) = :fecha";
+
+        $params = ['fecha' => $fecha];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        if ($riderUserId !== null && $riderUserId > 0) {
+            $sql .= " AND p.id_rider = :rider_id";
+            $params['rider_id'] = $riderUserId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return ((int) ($row['total'] ?? 0)) . ':' . ((int) ($row['rendidos'] ?? 0));
+    }
+
 }

@@ -474,11 +474,6 @@ switch ($url) {
         $adminAsistenciasController->index();
         break;
 
-    case 'asistencias/stream':
-        $adminAsistenciasController = new AdminAsistenciasController();
-        $adminAsistenciasController->stream();
-        break;    
-
     case 'invitados':
         $invitadosController = new InvitadosController();
         $invitadosController->index();
@@ -516,7 +511,33 @@ switch ($url) {
         $aboutdevController = new AboutdevController();
         $aboutdevController->index();
         break;
-   
+
+    case 'asistencias/stream':
+        $adminAsistenciasController = new AdminAsistenciasController();
+        $adminAsistenciasController->stream();
+        break;
+        
+    case 'produccion/stream':
+        (new ProduccionController())->stream();
+        break;
+
+    case 'rider_produccion/stream':
+        (new RiderProduccionController())->stream();
+        break;
+
+    case 'invitados/stream':
+        (new InvitadosController())->stream();
+        break;
+    
+    case 'api/producciones/stream':
+        $apiProduccion = new ApiProduccionController();
+        $apiProduccion->stream();
+        break;
+    
+    case 'dashboard/stream':
+        (new DashboardController())->stream();
+        break;
+
     default:
         http_response_code(404);
         echo '<h1 style="font-family: sans-serif; text-align:center; margin-top: 80px;">404 - Página no encontrada</h1>';

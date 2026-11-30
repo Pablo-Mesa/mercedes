@@ -83,7 +83,14 @@
 <!-- tabla -->
 <div class="panel table-panel" tabindex="0" role="region" aria-label="Tabla de producción">
     <!-- Listado de producciones -->
-    <table class="data-table">
+    <table class="data-table"
+       id="sse-produccion-root"
+       data-modo="tabla-admin"
+       data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>"
+       data-fecha="<?= htmlspecialchars($_GET['fecha'] ?? date('Y-m-d')) ?>"
+       data-stream-url="<?= BASE_PATH ?>/produccion/stream"
+       data-base-path="<?= BASE_PATH ?>">
+  
       <thead>
           <tr>            
             <th>Fecha</th>
@@ -210,3 +217,6 @@
 
   </div>
 </div>
+
+<script src="<?= BASE_PATH ?>/public/js/notificaciones-audio.js"></script>
+<script src="<?= BASE_PATH ?>/public/js/produccion-sse.js"></script>

@@ -5,6 +5,7 @@
  */
 require_once __DIR__ . '/../models/TurnoModel.php';
 require_once __DIR__ . '/../models/GruposModel.php';
+require_once __DIR__ . '/../helpers/UploadHelper.php';
 
 class TurnosController extends BaseController
 {

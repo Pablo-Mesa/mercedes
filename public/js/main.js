@@ -579,15 +579,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 const data = JSON.parse(txt.trim()); // parse seguro
 
                 if (!data.success) {
-                alert('Error al actualizar rendición');
-                e.target.checked = !estado; // revertir si falla
+                    alert('Error al actualizar rendición');
+                    e.target.checked = !estado; // revertir si falla
                 } else {
-                // actualizar badge en la tarjeta del rider
-                const badge = document.querySelector(`.badge-rendicion[data-rider="${data.id_rider}"]`);
-                if (badge) {
-                    badge.textContent = estado ? 'Rendido' : 'Pendiente';
-                    badge.className = 'badge-rendicion ' + (estado ? 'rendido' : 'pendiente');
-                }
+                    window.pendienteRecargaPorRendicion = true;
+                    // actualizar badge en la tarjeta del rider
+                    const badge = document.querySelector(`.badge-rendicion[data-rider="${data.id_rider}"]`);
+                    if (badge) {
+                        badge.textContent = estado ? 'Rendido' : 'Pendiente';
+                        badge.className = 'badge-rendicion ' + (estado ? 'rendido' : 'pendiente');
+                    }
                 }
             }).catch(err => {
                 console.error('Error en fetch:', err);

@@ -3,7 +3,6 @@
  * controllers/DashboardController.php
  * Controla el panel principal tras iniciar sesión.
  */
-
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/../models/DashboardModel.php';
 require_once __DIR__ . '/BaseController.php';
@@ -56,8 +55,39 @@ class DashboardController extends BaseController
         $settingsModel = new SettingsModel();
         $toolAsistenciasEnabled = (int)$settingsModel->getValue('tool_asistencias_enabled') === 1;
 
+        // En index(), antes de cargar views/dashboard.php:
+        $mesNum = (int) $mesSeleccionado;
+        $anioActual = (int) $anio;
+        $grupoIdFiltro = !empty($grupoSeleccionado) ? (int) $grupoSeleccionado : null;
+        $ultimoIdMes = $produccionModel->getMaxIdByMes($mesNum, $anioActual, $grupoIdFiltro);
+
         $view = 'dashboard';
         require __DIR__ . '/../views/layouts/main.php';
+    }
+
+    public function stream(): void
+    {
+        require_once __DIR__ . '/../helpers/SseStreamHelper.php';
+
+        $fechaParaguay = new DateTime('now', new DateTimeZone('America/Asuncion'));
+        $mes = (int) ($_GET['mes'] ?? $fechaParaguay->format('n'));
+        $anio = (int) $fechaParaguay->format('Y');
+        $grupoId = !empty($_GET['grupo_id']) ? (int) $_GET['grupo_id'] : null;
+        $ultimoId = isset($_SERVER['HTTP_LAST_EVENT_ID'])
+            ? (int) $_SERVER['HTTP_LAST_EVENT_ID']
+            : (int) ($_GET['ultimo_id'] ?? 0);
+
+        $produccionModel = new ProduccionModel();
+
+        SseStreamHelper::iniciarCabeceras();
+        SseStreamHelper::ejecutarBucle($ultimoId, 'actualizar_dashboard', function ($idActual) use ($produccionModel, $mes, $anio, $grupoId) {
+            $maxActual = $produccionModel->getMaxIdByMes($mes, $anio, $grupoId);
+            if ($maxActual <= $idActual) {
+                return [];
+            }
+            return [['id' => $maxActual]];
+        });
+        exit;
     }
 
 }

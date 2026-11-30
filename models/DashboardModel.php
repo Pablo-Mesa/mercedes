@@ -20,5 +20,12 @@ class DashboardModel
         return $this->db->query($sql)->fetch(PDO::FETCH_ASSOC);
     }
 
+        public function getMaxIdByMes(string $mes): int
+    {
+        $sql = "SELECT COALESCE(MAX(id), 0) FROM produccion WHERE DATE_FORMAT(fecha_creacion, '%Y-%m') = :mes";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['mes' => $mes]);
+        return (int) $stmt->fetchColumn();
+    }
    
 }

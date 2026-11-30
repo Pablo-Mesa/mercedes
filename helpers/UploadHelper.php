@@ -6,7 +6,7 @@ class UploadHelper
 
     public static function upload(array $file, string $folder): ?string
     {
-        if (!in_array($folder, ['grupos', 'riders'], true)) {
+        if (!in_array($folder, ['grupos', 'riders', 'turnos'], true)) {
             throw new InvalidArgumentException('El destino de la imagen no es válido.');
         }
 

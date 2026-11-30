@@ -29,7 +29,14 @@
 </div>
 
 <!-- Tabla compacta -->
-<div id="tablaCompacta">
+<div id="tablaCompacta"
+     data-sse-modo="rider-web"
+     data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>"
+     data-fecha="<?= htmlspecialchars($_GET['fecha'] ?? date('Y-m-d')) ?>"
+     data-grupo-id="<?= htmlspecialchars($_GET['grupo_id'] ?? '') ?>"
+     data-stream-url="<?= BASE_PATH ?>/rider_produccion/stream"
+     data-base-path="<?= BASE_PATH ?>">
+
   <?php if (!empty($producciones)): ?>
     <!-- Tabla compacta para móviles -->
     <table class="tabla-produccion-movil">
@@ -83,9 +90,10 @@
   <?php endif; ?> 
 </div>
 
-<!-- Resumen tabla-resumen-modern-->
-<?php if (!empty($resumenGrupos)): ?>
-  <table class="tabla-produccion-movil tabla-produccion-movil-block-color">
+<!-- Resumen tabla-resumen-modern -->
+<table id="tabla-resumen-rider"
+       class="tabla-produccion-movil tabla-produccion-movil-block-color"
+       style="<?= empty($resumenGrupos) ? 'display:none;' : '' ?>">
     <thead>
         <tr>
             <th>Empresa</th>
@@ -94,23 +102,29 @@
         </tr>
     </thead>
     <tbody>
-        <?php foreach ($resumenGrupos as $data): ?>
-            <tr>
-                <td>
-                    <div class="col-empresa">
-                        <img src="<?= BASE_PATH ?>/public/uploads/grupos/<?= htmlspecialchars($data['grupo_icono']) ?>"
-                            alt="<?= htmlspecialchars($data['grupo_nombre']) ?>">
-                        <span><?= htmlspecialchars($data['grupo_nombre']) ?></span>
-                    </div>
-                </td>
-                <td>
-                    <span class="col-icon"><?= $data['servicios'] ?></span>
-                </td>
-                <td>
-                    <span class="col-icon"> Gs. <?= number_format($data['costos'], 0, ',', '.') ?></span>
-                </td>
-            </tr>
-        <?php endforeach; ?>
+        <?php if (!empty($resumenGrupos)): ?>
+            <?php foreach ($resumenGrupos as $data): ?>
+                <tr data-grupo-nombre="<?= htmlspecialchars($data['grupo_nombre']) ?>"
+                    data-servicios="<?= (int)$data['servicios'] ?>"
+                    data-costos="<?= (float)$data['costos'] ?>">
+                    <td>
+                        <div class="col-empresa">
+                            <img src="<?= BASE_PATH ?>/public/uploads/grupos/<?= htmlspecialchars($data['grupo_icono']) ?>"
+                                 alt="<?= htmlspecialchars($data['grupo_nombre']) ?>">
+                            <span><?= htmlspecialchars($data['grupo_nombre']) ?></span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="col-icon js-rider-res-servicios"><?= (int)$data['servicios'] ?></span>
+                    </td>
+                    <td>
+                        <span class="col-icon"> Gs. <strong class="js-rider-res-costos"><?= number_format((float)$data['costos'], 0, ',', '.') ?></strong></span>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </tbody>
-  </table>  
-<?php endif; ?>
+</table>
+
+<script src="<?= BASE_PATH ?>/public/js/notificaciones-audio.js"></script>
+<script src="<?= BASE_PATH ?>/public/js/produccion-sse.js"></script>
