@@ -29,9 +29,15 @@
 
         <div class="form-group">
             <label for="icono">Icono del Turno</label>
-            <input type="file" name="icono" id="icono" class="form-control" accept="image/*">
+            <!-- Agregamos data-max-size="2" (2 MB) -->
+            <input type="file" name="icono" id="icono" class="form-control" accept="image/*" data-max-size="2" <?= !isset($turno) ? 'required' : '' ?>>
+
+            
+            <!-- Contenedor limpio para el mensaje de error -->
+            <small class="text-danger file-error-msg" style="display: none; margin-top: 5px; font-weight: 500;"></small>
+
             <?php if (!empty($turno['url_icono'])): ?>
-                <p>Icono actual:</p>
+                <p style="margin-top: 10px;">Icono actual:</p>
                 <img src="<?= htmlspecialchars($turno['url_icono']) ?>" alt="Icono turno" class="avatar-sm">
             <?php endif; ?>
         </div>

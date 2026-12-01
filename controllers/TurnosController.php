@@ -60,34 +60,42 @@ class TurnosController extends BaseController
 
         $view = 'turnos/form';
         require __DIR__ . '/../views/layouts/main.php';
-    }
+    }    
 
-    /**
-     * Guarda un nuevo turno.
-     */
     public function store(): void
     {
+        // 1. Detectar si el archivo superó el límite post_max_size del servidor
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && empty($_FILES) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            // Opcional: guardar mensaje en sesión -> $_SESSION['error'] = "El archivo es demasiado pesado.";
+            header("Location: " . BASE_PATH . "/grupos?error=archivo_muy_grande");
+            exit;
+        }
+
+        // 2. Obtener datos de forma segura usando el operador ?? para evitar "Undefined array key"
+        $idGrupo = isset($_POST['id_grupo']) ? (int)$_POST['id_grupo'] : 0;
+        $turno = trim($_POST['turno'] ?? '');
+        $horaInicio = $_POST['hora_inicio'] ?? '';
+        $horaFin = $_POST['hora_fin'] ?? '';
+
+        // 3. Validar que los campos obligatorios no lleguen vacíos antes de tocar la BD
+        if ($turno === '' || $horaInicio === '' || $horaFin === '' || $idGrupo === 0) {
+            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo . "&error=campos_incompletos");
+            exit;
+        }
+
         $data = [
-            'turno' => $_POST['turno'],
-            'hora_inicio' => $_POST['hora_inicio'],
-            'hora_fin' => $_POST['hora_fin'],
-            'id_grupo' => (int)$_POST['id_grupo']
+            'turno' => $turno,
+            'hora_inicio' => $horaInicio,
+            'hora_fin' => $horaFin,
+            'id_grupo' => $idGrupo
         ];
 
-        // Procesar subida de icono
-        if (!empty($_FILES['icono']['name'])) {
-            $uploadDir = __DIR__ . '/../public/assets/icons/';
-            // Generar nombre único para evitar colisiones
-            $fileName = uniqid('turno_') . '_' . basename($_FILES['icono']['name']);
-            $targetPath = $uploadDir . $fileName;
-
-            if (move_uploaded_file($_FILES['icono']['tmp_name'], $targetPath)) {
-                // Guardar ruta pública en BD
-                $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $fileName;
-            }
+        // 4. Procesar la subida de imagen
+        $icono = UploadHelper::upload($_FILES['icono'] ?? [], 'turnos');
+        if ($icono !== null) {
+            $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $icono;
         } else {
-            // Si no se subió archivo, usar el valor del campo texto (opcional)
-            $data['url_icono'] = $_POST['url_icono'] ?? null;
+            $data['url_icono'] = !empty($_POST['url_icono']) ? $_POST['url_icono'] : null;
         }
 
         $this->turnoModel->insert($data);
@@ -125,15 +133,9 @@ class TurnosController extends BaseController
             'id_grupo' => (int)$_POST['id_grupo']
         ];
 
-        // Procesar subida de icono
-        if (!empty($_FILES['icono']['name'])) {
-            $uploadDir = __DIR__ . '/../public/assets/icons/';
-            $fileName = uniqid('turno_') . '_' . basename($_FILES['icono']['name']);
-            $targetPath = $uploadDir . $fileName;
-
-            if (move_uploaded_file($_FILES['icono']['tmp_name'], $targetPath)) {
-                $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $fileName;
-            }
+        $icono = UploadHelper::upload($_FILES['icono'] ?? [], 'turnos');
+        if ($icono !== null) {
+            $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $icono;
         } else {
             // Mantener el icono actual si no se subió uno nuevo
             $data['url_icono'] = $_POST['url_icono'] ?? null;

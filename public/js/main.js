@@ -48,7 +48,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const toggleAsistencias = document.getElementById('toggleAsistencias');
 
     const herramientasSelector = document.querySelector('.herramientas-selector');
-    
+
+    // Busca todos los inputs de archivo que tengan el atributo data-max-size
+    const fileInputs = document.querySelectorAll('input[type="file"][data-max-size]');    
     
     //obtener fecha de paraguay    
     function getDatePy(){
@@ -702,14 +704,18 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-     function actualizarIcono() {
-        const iconUrl = turnoSelect.selectedOptions[0]?.dataset.icon;
+    function actualizarIcono() {
+        // Verifica que ambos elementos existan y que turnoSelect sea realmente un <select>
+        if (!turnoSelect || !turnoSelect.selectedOptions || !turnoIconPreview) return;
+
+        const iconUrl = turnoSelect.selectedOptions?.dataset.icon;
         if (iconUrl) {
-        turnoIconPreview.style.backgroundImage = `url(${iconUrl})`;
+            turnoIconPreview.style.backgroundImage = `url(${iconUrl})`;
         } else {
-        turnoIconPreview.style.backgroundImage = '';
+            turnoIconPreview.style.backgroundImage = '';
         }
     }
+
 
     if (turnoSelect) {
         turnoSelect.addEventListener('change', actualizarIcono);
@@ -1056,5 +1062,65 @@ document.addEventListener('DOMContentLoaded', function () {
                 
         });
     }
+
+    if(fileInputs){
+        fileInputs.forEach(input => {
+            const form = input.closest('form');
+            const submitBtn = form?.querySelector('button[type="submit"], input[type="submit"]');
+            const maxSizeMB = parseFloat(input.dataset.maxSize);
+            const maxSizeBytes = maxSizeMB * 1024 * 1024;
+            const errorContainer = input.closest('.form-group')?.querySelector('.file-error-msg');
+
+            const validarArchivo = () => {
+                const file = input.files;
+                
+                // Si no hay archivo seleccionado, es válido
+                if (!file) {
+                    limpiarError();
+                    return true;
+                }
+
+                // Si supera el peso, bloqueamos todo y NO vaciamos el input
+                if (file.size > maxSizeBytes) {
+                    const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                    mostrarError(`El archivo pesa ${fileSizeMB} MB. El límite permitido es de ${maxSizeMB} MB. Selecciona una imagen más liviana.`);
+                    return false;
+                }
+
+                limpiarError();
+                return true;
+            };
+
+            const mostrarError = (mensaje) => {
+                if (errorContainer) {
+                    errorContainer.textContent = mensaje;
+                    errorContainer.style.display = 'block';
+                }
+                input.classList.add('is-invalid');
+                if (submitBtn) submitBtn.disabled = true; // Bloquea el botón Guardar
+            };
+
+            const limpiarError = () => {
+                if (errorContainer) {
+                    errorContainer.textContent = '';
+                    errorContainer.style.display = 'none';
+                }
+                input.classList.remove('is-invalid');
+                if (submitBtn) submitBtn.disabled = false; // Rehabilita el botón Guardar
+            };
+
+            input.addEventListener('change', validarArchivo);
+
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    // Aunque habiliten el botón por consola, esto frena el envío
+                    if (!validarArchivo()) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                    }
+                });
+            }
+        });        
+    }    
 
 });

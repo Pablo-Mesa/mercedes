@@ -6,7 +6,13 @@ class UploadHelper
 
     public static function upload(array $file, string $folder): ?string
     {
-        if (!in_array($folder, ['grupos', 'riders', 'turnos'], true)) {
+        $uploadDirectories = [
+            'grupos' => __DIR__ . '/../public/uploads/grupos/',
+            'riders' => __DIR__ . '/../public/uploads/riders/',
+            'turnos' => __DIR__ . '/../public/assets/icons/',
+        ];
+
+        if (!isset($uploadDirectories[$folder])) {
             throw new InvalidArgumentException('El destino de la imagen no es válido.');
         }
 
@@ -50,7 +56,7 @@ class UploadHelper
             throw new InvalidArgumentException('Solo se permiten imágenes PNG, JPEG o WebP válidas.');
         }
 
-        $uploadDirectory = __DIR__ . '/../public/uploads/' . $folder . '/';
+        $uploadDirectory = $uploadDirectories[$folder];
         if (!is_dir($uploadDirectory)
             && !mkdir($uploadDirectory, 0750, true)
             && !is_dir($uploadDirectory)) {
