@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../models/ApiLoginIntento.php';
 require_once __DIR__ . '/BaseController.php';
 
 class AuthController extends BaseController
@@ -36,16 +37,22 @@ class AuthController extends BaseController
             $this->redirect(BASE_PATH . '/login');
         }
 
-        $user = $this->userModel->findByEmail($email);
-
-        // Usuario no encontrado
-        if (!$user) {
-            $_SESSION['error'] = 'Credenciales incorrectas. Verifica tu correo y contraseña.';
+        $ipCliente = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (!filter_var($ipCliente, FILTER_VALIDATE_IP)) {
+            $_SESSION['error'] = 'No se pudo identificar la conexión.';
             $this->redirect(BASE_PATH . '/login');
         }
 
-        // Validar contraseña
-        if (!password_verify($password, $user['password'])) {
+        $controlIntentos = new ApiLoginIntento();
+        if ($controlIntentos->estaBloqueado($email, $ipCliente)) {
+            $_SESSION['error'] = 'Demasiados intentos. Inténtalo nuevamente más tarde.';
+            $this->redirect(BASE_PATH . '/login');
+        }
+
+        $user = $this->userModel->findByEmail($email);
+
+        if (!$user || !password_verify($password, $user['password'])) {
+            $controlIntentos->registrarFallo($email, $ipCliente);
             $_SESSION['error'] = 'Credenciales incorrectas. Verifica tu correo y contraseña.';
             $this->redirect(BASE_PATH . '/login');
         }

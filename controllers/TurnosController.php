@@ -125,20 +125,44 @@ class TurnosController extends BaseController
      */
     public function update(): void
     {
+        // 1. Bloqueo temprano si la petición superó post_max_size (ej. > 8 MB)
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && empty($_FILES) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            header("Location: " . BASE_PATH . "/turnos");
+            exit;
+        }
+
+        // 2. Obtener y sanitizar datos de forma segura
         $id = (int)($_POST['id'] ?? 0);
+        $idGrupo = (int)($_POST['id_grupo'] ?? 0);
+        $turno = trim($_POST['turno'] ?? '');
+        $horaInicio = $_POST['hora_inicio'] ?? '';
+        $horaFin = $_POST['hora_fin'] ?? '';
+
+        // 3. Validar que existan el ID del turno y los campos obligatorios
+        if ($id === 0 || $idGrupo === 0 || $turno === '' || $horaInicio === '') {
+            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo);
+            exit;
+        }
+
+        // 4. Si intentaron subir una imagen nueva pero falló (ej. superó upload_max_filesize), abortar todo
+        if (isset($_FILES['icono']) && $_FILES['icono']['error'] !== UPLOAD_ERR_OK && $_FILES['icono']['error'] !== UPLOAD_ERR_NO_FILE) {
+            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo);
+            exit;
+        }
+
         $data = [
-            'turno' => $_POST['turno'],
-            'hora_inicio' => $_POST['hora_inicio'],
-            'hora_fin' => $_POST['hora_fin'],
-            'id_grupo' => (int)$_POST['id_grupo']
+            'turno' => $turno,
+            'hora_inicio' => $horaInicio,
+            'hora_fin' => $horaFin,
+            'id_grupo' => $idGrupo
         ];
 
+        // 5. Procesar el icono (si se subió uno válido, se reemplaza; si no hubo archivo, mantiene el actual)
         $icono = UploadHelper::upload($_FILES['icono'] ?? [], 'turnos');
         if ($icono !== null) {
             $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $icono;
         } else {
-            // Mantener el icono actual si no se subió uno nuevo
-            $data['url_icono'] = $_POST['url_icono'] ?? null;
+            $data['url_icono'] = !empty($_POST['url_icono']) ? $_POST['url_icono'] : null;
         }
 
         $this->turnoModel->update($id, $data);

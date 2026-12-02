@@ -292,11 +292,6 @@ switch ($url) {
         $ridersController->toggleStatus();
         break;
         
-    case 'riders/eliminar':
-        $ridersController = new RidersController();
-        $ridersController->delete();
-        break;
-    
     case 'produccion':
         $produccionController = new ProduccionController();
         $produccionController->index();
@@ -420,11 +415,6 @@ switch ($url) {
         $turnosController->update();
         break;
 
-    case 'turnos/delete':
-        $turnosController = new TurnosController();
-        $turnosController->delete();
-        break;
-    
     case 'turnos/toggleStatus':
         $turnosController = new TurnosController();
         $turnosController->toggleStatus();

@@ -6,6 +6,8 @@
     <form action="<?= isset($turno) ? BASE_PATH . '/turnos/update' : BASE_PATH . '/turnos/store' ?>" method="post" enctype="multipart/form-data">
         <?php if (isset($turno)): ?>
             <input type="hidden" name="id" value="<?= (int)$turno['id'] ?>">
+            <!-- Agregado: Conserva la ruta del icono actual si no se sube uno nuevo al editar -->
+            <input type="hidden" name="url_icono" value="<?= htmlspecialchars($turno['url_icono'] ?? '') ?>">
         <?php endif; ?>
         <input type="hidden" name="id_grupo" value="<?= isset($turno) ? (int)$turno['id_grupo'] : (int)($_GET['id_grupo'] ?? 0) ?>">
 
@@ -29,9 +31,7 @@
 
         <div class="form-group">
             <label for="icono">Icono del Turno</label>
-            <!-- Agregamos data-max-size="2" (2 MB) -->
             <input type="file" name="icono" id="icono" class="form-control" accept="image/*" data-max-size="2" <?= !isset($turno) ? 'required' : '' ?>>
-
             
             <!-- Contenedor limpio para el mensaje de error -->
             <small class="text-danger file-error-msg" style="display: none; margin-top: 5px; font-weight: 500;"></small>
