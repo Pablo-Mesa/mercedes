@@ -732,7 +732,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
     if (turnoSelect) {
         turnoSelect.addEventListener('change', actualizarIcono);
         actualizarIcono(); // inicializar al cargar

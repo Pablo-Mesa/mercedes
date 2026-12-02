@@ -18,15 +18,22 @@ El sistema mantiene actualizadas sin recargas manuales las vistas de **Dashboard
 
 El punto de entrada web es `index.php`, que resuelve las rutas y delega en los controladores. El flujo depende del caso de uso: los controladores coordinan la solicitud, invocan servicios cuando existe lógica de negocio compartida y acceden a datos mediante modelos y, en los casos que lo requieren, repositorios. Finalmente, el controlador renderiza una vista o devuelve JSON/SSE.
 
-```text
-Navegador o APK
-      │
-      ▼
-index.php (Front Controller / router)
-      │
-      ├── Controladores ── Servicios (cuando aplica)
-      │                         └── Repositorios y/o Modelos ── MySQL
-      └── Vistas HTML / respuestas JSON / flujos SSE
+```mermaid
+flowchart LR
+    subgraph Navegador [Cliente Web]
+        UI[Vistas: Dashboard / Producción / Asistencias]
+        ES[API EventSource JS]
+    end
+
+    subgraph Servidor [Backend PHP]
+        SSE[Helper SSE / Stream]
+        DB[(MySQL)]
+    end
+
+    ES <-->|Conexión persistente HTTP| SSE
+    SSE -->|Consulta cambios| DB
+    SSE -.->|Envía eventos en tiempo real| ES
+    ES -->|Actualiza DOM sin recargar| UI
 ```
 
 No todos los módulos atraviesan cada capa: algunas operaciones existentes usan modelos directamente desde el controlador. Los endpoints de la APK se enrutan hacia controladores API y no dependen de la sesión web.
@@ -83,6 +90,153 @@ Mapa resumido del flujo activo; se omiten instaladores y archivos históricos.
 ├── index.php               # Entrada principal y router
 └── login.php               # Compatibilidad; delega en index.php
 ```
+
+## Modelo de Base de Datos
+
+```mermaid
+erDiagram
+    %% Usuarios, Roles y Seguridad
+    roles ||--o{ usuarios : "asigna rol"
+    cargos ||--o{ usuarios : "asigna cargo"
+    usuarios ||--o{ api_tokens : "genera"
+    usuarios ||--o| riders : "perfil extendido"
+
+    %% Operaciones y Estructura
+    punto_control ||--o{ grupos : "ubica"
+    grupos ||--o{ turnos : "define"
+    usuarios ||--o{ rider_grupo : "pertenece a"
+    grupos ||--o{ rider_grupo : "agrupa"
+
+    %% Tarifas
+    encabezado_tarifa ||--o{ detalles_tarifas : "contiene rangos"
+    grupos ||--o{ grupo_encabezado_tarifa : "usa tarifario"
+    encabezado_tarifa ||--o{ grupo_encabezado_tarifa : "aplica a"
+
+    %% Asistencias y Producción
+    usuarios ||--o{ asistencias : "registra (rider)"
+    punto_control ||--o{ asistencias : "valida ubicacion"
+    usuarios ||--o{ produccion : "realiza (rider)"
+    acciones_rider ||--o{ produccion : "clasifica cobro"
+
+    usuarios {
+        int id PK
+        string name
+        string email UK
+        int role_id FK
+        int grupo_id
+        int cargo_id FK
+        boolean is_active
+    }
+
+    roles {
+        int id PK
+        string name
+        string slug UK
+    }
+
+    cargos {
+        int id PK
+        string cargo
+        string slug UK
+    }
+
+    api_tokens {
+        bigint id PK
+        int usuario_id FK
+        char token_hash UK
+        datetime expira_en
+        datetime revocado_en
+    }
+
+    riders {
+        int id PK
+        string name
+        string contacto
+        int id_usuario FK
+        boolean is_active
+    }
+
+    punto_control {
+        int id PK
+        string titulo
+        decimal latitud
+        decimal longitud
+        int radio_metros
+    }
+
+    grupos {
+        int id_grupo PK
+        int id_punto_control FK
+        string nombre
+        boolean activo
+    }
+
+    rider_grupo {
+        int id PK
+        int rider_id FK
+        int grupo_id FK
+    }
+
+    turnos {
+        int id PK
+        string turno
+        time hora_inicio
+        time hora_fin
+        int id_grupo FK
+    }
+
+    encabezado_tarifa {
+        int id_encabezado_tarifa PK
+        string titulo
+        boolean is_active
+    }
+
+    detalles_tarifas {
+        int id PK
+        int id_encabezado_tarifa FK
+        decimal desde
+        decimal hasta
+        int costo
+    }
+
+    grupo_encabezado_tarifa {
+        int id_grupo_encabezado PK
+        int id_grupo FK
+        int id_encabezado_tarifa FK
+    }
+
+    asistencias {
+        int id PK
+        int rider_id FK
+        int grupo_id
+        int turno_id
+        date fecha
+        time hora
+        enum tipo
+        int punto_control_id FK
+    }
+
+    acciones_rider {
+        int id_accion PK
+        string nombre
+        string codigo
+        boolean requiere_factura
+    }
+
+    produccion {
+        int id PK
+        datetime fecha_creacion
+        int id_usuario
+        int id_rider FK
+        int id_detalle_tarifa
+        int id_turno
+        int id_grupo
+        int id_accion FK
+        decimal total_factura
+        boolean rendicion
+    }
+```
+    
 
 ## Requisitos
 
