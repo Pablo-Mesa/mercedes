@@ -1,60 +1,77 @@
-Mercedes
-Sistema PHP MVC para la gestión operativa de riders, producción, empresas, turnos, tarifas, usuarios y control de asistencias.
+# Solver App
 
-Estado Actual
-Mercedes utiliza un front controller PHP con arquitectura MVC en transición.
+Solver App es una aplicación web para la gestión operativa de riders, grupos, turnos, tarifas, producción y asistencias. Ofrece una interfaz web administrativa y operativa, además de una API móvil para la APK.
 
-El flujo principal de autenticación, permisos, producción, selección persistente de herramientas y navegación dinámica está implementado.
+El sistema mantiene actualizadas sin recargas manuales las vistas de **Dashboard**, **Producción** y **Asistencias** mediante Server-Sent Events (SSE) y la API `EventSource` del navegador. Hay flujos SSE adicionales para producción de riders e invitados.
 
-La estructura ejecutable actual no coincide completamente con la arquitectura propuesta en estructura de carpetas. Actualmente se utilizan:
+> **Estado declarado:** En Producción / Endurecido (Hardened). Esta descripción documenta controles presentes en el código; cada despliegue debe verificar también su configuración de Apache, HTTPS, PHP y base de datos.
 
-index.php como router principal.
-controllers para controladores HTTP.
-models para acceso y lógica de datos.
-views para las vistas PHP.
-services para servicios de negocio.
-repositories para repositorios.
-helpers para utilidades compartidas.
-config para conexión e instalación.
-public para CSS, JavaScript, imágenes y archivos subidos.
+## Arquitectura y tecnologías
 
-Estructura Del Proyecto
+- **Backend:** PHP 8.0 o posterior, MySQL y PDO.
+- **Frontend:** HTML5, CSS3 y JavaScript vanilla.
+- **Tiempo real:** Server-Sent Events (SSE).
+- **Entorno local:** WAMP.
+- **Producción:** Hosting tradicional con Apache y HTTPS.
 
-La estructura ejecutable actual es:
+### Capas
 
-mercedes/
+El punto de entrada web es `index.php`, que resuelve las rutas y delega en los controladores. El flujo depende del caso de uso: los controladores coordinan la solicitud, invocan servicios cuando existe lógica de negocio compartida y acceden a datos mediante modelos y, en los casos que lo requieren, repositorios. Finalmente, el controlador renderiza una vista o devuelve JSON/SSE.
+
+```text
+Navegador o APK
+      │
+      ▼
+index.php (Front Controller / router)
+      │
+      ├── Controladores ── Servicios (cuando aplica)
+      │                         └── Repositorios y/o Modelos ── MySQL
+      └── Vistas HTML / respuestas JSON / flujos SSE
+```
+
+No todos los módulos atraviesan cada capa: algunas operaciones existentes usan modelos directamente desde el controlador. Los endpoints de la APK se enrutan hacia controladores API y no dependen de la sesión web.
+
+### Acceso web y API móvil
+
+- **Web:** autenticación mediante sesión PHP. El Front Controller habilita modo estricto y cookies únicamente, con `HttpOnly` y `SameSite=Lax`; el atributo `Secure` se activa cuando la solicitud usa HTTPS. La sesión se regenera al iniciar sesión.
+- **API para APK:** autenticación stateless con tokens enviados como `Authorization: Bearer <token>`. Los tokens se almacenan como hashes en la base de datos. Las rutas `api/*` quedan fuera del middleware CSRF web.
+
+## Estructura principal
+
+Mapa resumido del flujo activo; se omiten instaladores y archivos históricos.
+
+```text
+.
 ├── app/
-│   ├── repositories/
-│   └── services/
-├── config/
-│   ├── documentacion/
-│   └── migrations/
-├── controllers/
-├── helpers/
-├── models/
+│   ├── repositories/       # Acceso especializado a datos
+│   └── services/           # Casos de uso, asistencia, correo y PDF
+├── cli/                    # Tareas operativas ejecutables por CLI
+├── config/                 # Configuración de conexión y esquema de referencia
+├── controllers/            # Controladores web y API
+├── helpers/                # Subidas, SSE y utilidades compartidas
+├── libs/dompdf/            # Renderizado de documentos PDF
+├── models/                 # Entidades y acceso a datos
 ├── public/
-│   ├── assets/
-│   │   └── icons/
+│   ├── assets/icons/       # Iconos de turnos
 │   ├── css/
 │   ├── images/
-│   │   └── aboutdev/
-│   ├── js/
-│   │   └── components/
+│   ├── js/                 # Interfaz, AJAX y clientes SSE
 │   └── uploads/
-│   │   ├── grupos/
-│   │   └── riders/
-├── test/
+│       ├── grupos/
+│       └── riders/
+├── storage/backups_pdf/    # Salidas PDF generadas
+├── test/                   # Pruebas
 ├── views/
+│   ├── asistencias/        # Vistas administrativas
+│   ├── auth/               # Activación de cuentas
 │   ├── aboutdev/
-│   ├── asistencias/
-│   ├── auth/
-│   ├── components/
-│   │   └── icons/
+│   ├── components/         # Componentes compartidos
 │   ├── configuraciones/
 │   ├── grupos/
 │   ├── herramientas/
 │   ├── invitados/
 │   ├── layouts/
+│   ├── pdfs/               # Plantillas para documentos PDF
 │   ├── produccion/
 │   ├── riders/
 │   ├── rider_asistencia/
@@ -62,372 +79,97 @@ mercedes/
 │   ├── tarifas/
 │   ├── turnos/
 │   └── usuarios/
-├── .gitignore
-├── .htaccess
-├── arbol_proyecto.txt
-├── estructura_mercedes.txt
-├── index.php
-├── package.json
-├── pnpm-lock.yaml
-├── README.md
-└── setup.ps1
-
-El archivo `estructura de carpetas` describe una arquitectura propuesta, no la estructura implementada.
-
-Arquitectura
-Capa	Ubicación	Responsabilidad
-Router	index.php	Recibe la ruta y delega al controlador correspondiente
-Controllers	controllers	Orquestan solicitudes HTTP, permisos y respuestas
-Models	models	Consultas y acceso a entidades de la base de datos
-Services	app/services	Reglas de negocio y validaciones complejas
-Repositories	app/repositories	Acceso especializado a datos
-Helpers	helpers	Funciones y utilidades reutilizables
-Views	views	Renderizado de la interfaz
-Layout	main.php	Plantilla general y navbar dinámico
-Public	public	Recursos estáticos y archivos subidos
-Módulos
-Módulo	Descripción
-Autenticación	Login, logout, sesiones y validación de usuarios
-Dashboard	Resumen administrativo de producción
-Producción	Registro, edición, consulta y rendición de producción
-Riders	Gestión de riders o empleados
-Empresas	Gestión de grupos y asociaciones
-Turnos	Gestión de turnos asociados a empresas
-Tarifas	Encabezados y detalles de tarifas
-Usuarios	Administración de usuarios y roles
-Herramientas	Activación de Cuaderno y Control de Asistencias
-Punto de Control	Configuración del punto donde se registran llegadas
-Asistencias	Registro de llegada/salida y consulta de asistencias
-Roles
-Los usuarios tienen un role_id relacionado con la tabla roles. Durante la sesión, el sistema utiliza principalmente el role_slug.
-
-Rol	Permisos principales
-admin	Acceso administrativo, configuración, usuarios y herramientas
-operaciones	Producción, riders y consulta operativa de asistencias
-rider	Producción propia y registro de llegadas
-invitado	Consulta de producción cuando Cuaderno está activo
-Herramientas
-La activación de módulos se controla desde la tabla settings.
-
-Clave	Herramienta
-tool_cuaderno_enabled	Cuaderno
-tool_asistencias_enabled	Control de Asistencias
-Los valores se almacenan normalmente como 1 o 0.
-
-Cuaderno y Control de Asistencias son independientes y pueden activarse por separado o juntos. Las instalaciones nuevas inicializan ambas en 0; las instalaciones existentes conservan sus valores. Para activar Asistencias, admin debe guardar primero un Punto de Control real. El registro de reserva `Predeterminado` con coordenadas `0,0` no habilita marcaciones.
-
-La gestión se realiza mediante:
-
-HerramientasController.php
-SettingsModel.php
-index.php
-Las herramientas son complementarias y pueden activarse simultáneamente.
-
-Prioridad De Cuaderno
-Cuando ambas herramientas están activas, Cuaderno tiene prioridad como módulo principal para la redirección inicial:
-
-Rol	Vista inicial
-Admin	Dashboard
-Operaciones	Producción
-Rider	Producción propia
-Invitado	Producción de invitados
-Cuando Cuaderno está desactivado y Control de Asistencias está activo:
-
-Rol	Vista inicial
-Admin	index.php
-Operaciones	index.php
-Rider	index.php
-Invitado	Acceso prohibido porque no tiene vista de asistencias
-Loader De Herramientas
-La vista index.php utiliza el Loader global para informar al usuario mientras se guarda la configuración.
-
-Al enviar el formulario se ejecuta:
-
-
-Después del envío, el servidor guarda la configuración en settings y redirige nuevamente a la vista de herramientas.
-
-El Loader se oculta automáticamente al recargarse la página, de forma que no queda visible después de completar la operación.
-
-Navbar Dinámico
-El navbar principal se encuentra en:
-
-
-El layout consulta las configuraciones persistidas:
-
-
-Los ítems se renderizan según:
-
-La herramienta activa.
-El rol del usuario.
-La vista actual.
-Los permisos del controlador correspondiente.
-Cuaderno
-Cuando está activo, puede mostrar:
-
-Dashboard.
-Producción.
-Riders.
-Empresas.
-Turnos.
-Tarifas.
-Usuarios.
-Herramientas.
-About Dev.
-Control De Asistencias
-Cuando está activo, puede mostrar:
-
-Llegadas.
-Riders.
-Punto de Control.
-Usuarios.
-Herramientas.
-About Dev.
-Si ambas herramientas están activas, los elementos compartidos deben aparecer una sola vez.
-
-El navbar solo controla la visibilidad. La autorización real debe permanecer en los controladores para impedir el acceso manual mediante URL.
-
-Diagrama De Relaciones
-
-usuarios (role_id, grupo_id)
-   │
-   └── riders (id_usuario)
-          │
-          ├── asistencias (rider_id, punto_control_id)
-          │
-          └── produccion (id_rider, id_grupo, id_turno, id_detalle_tarifa)
-                          │
-                          └── detalles_tarifas (id_encabezado_tarifa)
-                                   │
-                                   └── encabezado_tarifa
-                                          │
-                                          └── grupo_encabezado_tarifa (id_grupo)
-
-Flujo De Producción
-El módulo de producción está organizado principalmente en:
-
-ProduccionController.php
-ProduccionService.php
-ProduccionModel.php
-El servicio concentra:
-
-Validación de payloads.
-Reglas de negocio.
-Registro y actualización.
-Validación de datos obligatorios.
-Operaciones relacionadas con producción.
-El controlador mantiene la responsabilidad de recibir la solicitud, invocar el servicio y devolver la respuesta correspondiente.
-
-Flujo De Asistencias
-Riders
-El flujo de riders se encuentra en:
-
-AsistenciasController.php
-index.php
-form.php
-rider_asistencia.js
-Permite consultar asistencias propias y registrar llegada o salida.
-
-Admin Y Operaciones
-El flujo administrativo está preparado mediante:
-
-AdminAsistenciasController.php
-index.php
-El listado administrativo existe mediante `AdminAsistenciasController.php`, `AsistenciaModel::getByDate()` y `views/asistencias/index.php`; permite filtrar marcaciones por fecha. No representa todavía un tablero de asistencia esperada/ausente.
-
-Rutas Principales
-Ruta	Función
-/mercedes/login	Inicio de sesión
-/mercedes/logout	Cierre de sesión
-/mercedes/dashboard	Dashboard administrativo
-/mercedes/produccion	Gestión de producción
-/mercedes/riders	Gestión de riders
-/mercedes/grupos	Gestión de empresas o grupos
-/mercedes/turnos	Gestión de turnos
-/mercedes/tarifas	Gestión de tarifas
-/mercedes/usuarios	Gestión de usuarios
-/mercedes/punto-control	Configuración del punto de control
-/mercedes/asistencias	Consulta administrativa de asistencias
-/mercedes/rider_asistencia	Historial de asistencias del rider
-/mercedes/rider_asistencia/form	Formulario de registro de llegada
-/mercedes/rider_produccion	Producción del rider
-/mercedes/herramientas	Activación de herramientas
-Seguridad Y Permisos
-Los permisos se centralizan parcialmente en:
-
-
-Métodos principales:
-
-requireAuth()
-requireRole()
-requireAdmin()
-requireToolEnabled()
-requireAnyToolEnabled()
-forbidden()
-Cada controlador debe validar:
-
-Que exista una sesión activa.
-Que el usuario tenga el rol permitido.
-Que la herramienta necesaria esté activa.
-Esto evita que un usuario acceda manualmente mediante URL a una sección cuya herramienta está deshabilitada.
-
-Ejemplos:
-
-Dashboard requiere Cuaderno.
-Producción requiere Cuaderno.
-Punto de Control requiere Control de Asistencias.
-Asistencias requiere Control de Asistencias.
-Riders requiere al menos una herramienta activa.
-Usuarios y Herramientas permanecen disponibles para admin.
-Base De Datos
-La conexión se centraliza en `config/Database.php`.
-
-
-Configuración local actual:
-
-Parámetro	Valor
-Host	127.0.0.1
-Base de datos	mercedes
-Usuario	root
-Contraseña	Vacía solo en el WAMP local; configurar credenciales seguras antes de desplegar
-Charset	utf8mb4
-La aplicación no ejecuta el instalador automáticamente. `config/setup.php` se conserva como herramienta heredada y no debe invocarse desde un hosting público. Para un entorno nuevo, importa de forma controlada un esquema revisado y crea el usuario inicial por un procedimiento administrativo seguro.
-
-Los volcados SQL pueden contener sentencias destructivas y datos de usuarios o tokens. No los publiques ni los importes sin revisar su contenido y crear un respaldo independiente.
-
-La configuración privada puede guardarse en `config/local.php`, archivo excluido de Git. Usa `config/local.example.php` como plantilla y configura los datos reales del entorno antes de iniciar la aplicación. También se aceptan `MERCEDES_ENV=local`, `MERCEDES_DB_HOST`, `MERCEDES_DB_NAME`, `MERCEDES_DB_USER`, `MERCEDES_DB_PASSWORD`, `MERCEDES_DB_CHARSET`, `MERCEDES_APP_URL` y `MERCEDES_IP_HMAC_KEY`. `MERCEDES_APP_URL` debe ser el origen del sitio (sin ruta): localmente `http://localhost`; en el hosting `https://solverapp.solver-hub.com`. `ip_hmac_key` debe ser una clave hexadecimal minúscula de 64 caracteres; genera una distinta para cada entorno con `bin2hex(random_bytes(32))` en PHP y guárdala solo en `config/local.php` o en la variable de entorno, nunca en Git. La clave local existente en `C:/solver-private/config.php` debe copiarse manualmente a la configuración privada local; no compartas ni subas ese archivo. Configura otra clave privada en el hosting. Los valores locales predeterminados se limitan a CLI, entornos locales explícitos o WAMP escuchando en loopback; no se decide el entorno a partir del encabezado HTTP Host.
-
-Instalación Local
-Requisitos:
-
-PHP con PDO MySQL.
-MySQL o MariaDB.
-Apache o servidor PHP local.
-WAMP recomendado para el entorno actual.
-Pasos generales:
-
-Colocar el proyecto dentro del directorio público de WAMP.
-Iniciar la base de datos MySQL existente y revisar `config/local.php` si se usan credenciales distintas a las de desarrollo predeterminadas.
-Acceder a `http://localhost/mercedes/`. Las rutas de la aplicación y sus recursos mantienen automáticamente el prefijo local o usan la raíz cuando el proyecto se sirve desde un subdominio.
-Después de iniciar sesión, guardar la ubicación real del Punto de Control y activar desde Herramientas los módulos requeridos.
-
-Despliegue De Pruebas
-Para `solverapp.solver-hub.com`, configura `config/local.php` en el hosting con las credenciales entregadas por el panel y `app_url` con `https://solverapp.solver-hub.com`. No subas ese archivo al repositorio, no ejecutes el instalador y no sustituyas la base del servidor con un volcado que incluya `DROP TABLE` o datos locales. El archivo raíz `.htaccess` deniega el acceso web a las carpetas internas y archivos de desarrollo; `public/uploads/.htaccess` impide ejecutar scripts subidos.
-
-La API móvil usa el mismo enrutamiento de la aplicación: en WAMP conserva el prefijo `/mercedes`, y en el subdominio se sirve desde la raíz. Actualiza el URL de servidor en React Native por separado cuando vayas a probar contra el hosting.
-
-Refactor Incremental
-El refactor debe realizarse de forma gradual para proteger los módulos que ya funcionan. Los enlaces se construyen desde `BASE_PATH`; las rutas de la API deben conservar sus endpoints funcionales aunque el prefijo cambie según el entorno.
-
-Validators
-Las validaciones reutilizables deberían extraerse progresivamente a una capa como:
-
-
-Responsabilidades recomendadas:
-
-Validar campos obligatorios.
-Validar formatos.
-Validar rangos.
-Validar identificadores.
-Devolver errores consistentes.
-Services
-Las reglas de negocio deben permanecer en servicios:
-
-
-Los servicios deben encargarse de:
-
-Coordinar operaciones complejas.
-Aplicar reglas de negocio.
-Validar operaciones antes de persistir.
-Evitar que los controladores acumulen lógica.
-Repositories
-El acceso especializado a datos debe mantenerse en:
-
-
-Los repositorios deben encapsular:
-
-Consultas SQL complejas.
-Filtros y búsquedas.
-Consultas de reportes.
-Acceso específico a una entidad o caso de uso.
-Reglas De Seguridad Para Refactor
-Mantener los endpoints y el comportamiento funcional.
-Mantener las claves de sesión existentes.
-No modificar payloads funcionales sin pruebas.
-No mezclar refactor técnico con cambios de negocio.
-Realizar cambios pequeños y verificables.
-Ejecutar validación de sintaxis PHP después de modificar archivos.
-Probar el módulo afectado antes de continuar con otro.
-No eliminar archivos legacy sin confirmar que no se utilizan.
-Pruebas De Flujo
-Login Por Rol
-Probar el inicio de sesión con:
-
-Admin.
-Operaciones.
-Rider.
-Invitado.
-Verificar que cada usuario sea enviado a la vista correspondiente según su rol y las herramientas activas.
-
-Combinaciones De Herramientas
-Estado	Resultado esperado
-Solo Cuaderno	Se habilitan Dashboard, Producción y módulos del Cuaderno
-Solo Asistencias	Se habilitan Llegadas, Punto de Control y módulos de Asistencias
-Ambas activas	Cuaderno tiene prioridad como vista inicial y se muestran ambos módulos
-Ninguna activa	Admin conserva Herramientas; los demás no pueden acceder a módulos desactivados
-Persistencia
-Iniciar sesión como admin.
-Activar o desactivar herramientas.
-Guardar la configuración.
-Cerrar sesión.
-Volver a iniciar sesión.
-Confirmar que la selección se mantiene.
-Verificar que la redirección inicial coincide con la configuración almacenada.
-Acceso Manual Por URL
-Con solo Cuaderno activo, intentar acceder a:
-
-/mercedes/asistencias
-/mercedes/punto-control
-/mercedes/rider_asistencia
-Con solo Asistencias activa, intentar acceder a:
-
-/mercedes/dashboard
-/mercedes/produccion
-/mercedes/grupos
-/mercedes/turnos
-/mercedes/tarifas
-El resultado esperado es una respuesta 403 o un bloqueo equivalente.
-
-Flujo Rider
-Verificar:
-
-Acceso al historial propio.
-Registro de llegada.
-Registro de salida.
-Bloqueo cuando Asistencias está desactivada.
-Acceso a producción cuando Cuaderno está activa.
-Funcionamiento correcto cuando ambas herramientas están activas.
-Flujo Invitado
-Verificar:
-
-Acceso a producción cuando Cuaderno está activa.
-Respuesta 403 cuando Cuaderno está desactivada.
-Ausencia de acceso a módulos administrativos.
-Archivos Históricos Y Legacy
-Los siguientes archivos no forman parte del flujo principal y deben mantenerse aislados:
-
-consulta.php
-pruebaapituruc.php
-Scripts de pruebas históricos.
-Archivos de instalación o comprobación que no se utilicen en producción.
-Como mejora de organización, se recomienda moverlos a:
-
-
-Antes de mover cualquier archivo se debe confirmar que no sea utilizado por una ruta activa, un script externo o un entorno existente.
-
-Estado Pendiente
-Completar pruebas automatizadas de autenticación, permisos y persistencia de herramientas.
-Validar una instalación limpia y probar la migración sobre una copia de la base existente.
-Mantener el volcado SQL como snapshot, no como instalador.
-Extraer validaciones reutilizables a una capa formal cuando el refactor lo requiera.
-Revisar y clasificar scripts legacy y archivos locales ya versionados.
-Continuar la separación progresiva entre controllers, services, repositories y models.
+├── .htaccess               # Reglas de acceso y Front Controller
+├── index.php               # Entrada principal y router
+└── login.php               # Compatibilidad; delega en index.php
+```
+
+## Requisitos
+
+- PHP **8.0 o posterior**.
+- Extensiones PHP **PDO MySQL** (`pdo_mysql`) y **Fileinfo**.
+- MySQL compatible con el esquema oficial. El volcado de referencia fue generado con MySQL 8.4.7.
+- Apache con `mod_rewrite` y permiso para aplicar reglas `.htaccess` (`AllowOverride`).
+- Para producción: HTTPS y soporte del hosting para solicitudes SSE de larga duración sin buffering del proxy.
+- Permisos de escritura del usuario de PHP únicamente en los directorios que la aplicación utiliza para subidas y generación de PDF.
+
+La carga de imágenes activa utiliza Fileinfo y `getimagesize()`; no requiere GD en el código actual. GD puede habilitarse si se incorporan posteriormente operaciones de transformación de imágenes.
+
+## Instalación local en WAMP
+
+1. Coloca el proyecto en `C:\wamp64\www\mercedes`.
+2. Inicia Apache y MySQL en WAMP. Verifica que `pdo_mysql` y `fileinfo` estén habilitadas.
+3. Crea una base de datos vacía, por ejemplo `mercedes`, con `utf8mb4`.
+4. Importa el esquema oficial `config/estructura_db_al_11-11-26` mediante phpMyAdmin o el cliente MySQL.
+
+   **Importante:** el archivo es un volcado que contiene `DROP TABLE IF EXISTS` y sentencias `INSERT`. Úsalo solamente para inicializar una base nueva/vacía después de revisar su contenido. No lo importes sobre una base existente ni como mecanismo de actualización de producción; realiza respaldos y migraciones controladas para esos casos.
+
+   El patrón `config/estructura_db_*` está excluido de Git. Si el archivo no está disponible en una copia del repositorio, obtén el snapshot oficial por el canal autorizado antes de continuar.
+
+5. Configura la conexión. `Database.php` acepta variables de entorno, que tienen prioridad, y como alternativa el archivo privado `config/local.php`, que no debe subirse a Git. Puedes crearlo con esta estructura y reemplazar todos los valores de ejemplo:
+
+   ```php
+   <?php
+   return [
+       'host' => '127.0.0.1',
+       'dbname' => 'mercedes',
+       'user' => 'USUARIO_MYSQL',
+       'pass' => 'CONTRASENA_MYSQL',
+       'charset' => 'utf8mb4',
+       'app_url' => 'http://localhost',
+       'ip_hmac_key' => 'PEGAR_AQUI_64_CARACTERES_HEXADECIMALES',
+   ];
+   ```
+
+   No dejes los marcadores de ejemplo como valores reales. `MERCEDES_ENV=local` es opcional para desarrollo local; no lo configures en producción. Las variables disponibles son:
+
+   | Variable de entorno | Clave en `config/local.php` | Uso |
+   | --- | --- | --- |
+   | `MERCEDES_DB_HOST` | `host` | Host MySQL |
+   | `MERCEDES_DB_NAME` | `dbname` | Nombre de la base |
+   | `MERCEDES_DB_USER` | `user` | Usuario MySQL |
+   | `MERCEDES_DB_PASSWORD` | `pass` | Contraseña MySQL |
+   | `MERCEDES_DB_CHARSET` | `charset` | Charset; usar `utf8mb4` |
+   | `MERCEDES_APP_URL` | `app_url` | Origen del sitio, sin ruta |
+   | `MERCEDES_IP_HMAC_KEY` | `ip_hmac_key` | Clave HMAC privada para el rate limiting |
+
+   En WAMP local, `app_url` puede ser `http://localhost`. En producción debe ser el origen HTTPS, por ejemplo `https://tu-dominio.example`, sin subruta. Genera una clave HMAC distinta para cada entorno:
+
+   ```sh
+   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+   ```
+
+   Configúrala como `MERCEDES_IP_HMAC_KEY` o en `ip_hmac_key`. Debe contener 64 caracteres hexadecimales minúsculos. No reutilices la clave entre entornos ni la publiques.
+
+6. Comprueba que el `.htaccess` raíz se aplica y visita `http://localhost/mercedes/`. Las rutas y recursos calculan el prefijo local automáticamente.
+7. Configura una cuenta administrativa mediante el procedimiento autorizado del sistema. No asumas credenciales iniciales a partir del volcado de datos.
+
+## Despliegue en hosting
+
+1. Despliega la aplicación de forma que el `index.php` raíz y el `.htaccess` raíz formen parte del directorio servido por Apache. El Front Controller y los recursos públicos están configurados para funcionar desde ese punto.
+2. Habilita `mod_rewrite`, permite `.htaccess` y conserva las reglas del repositorio. El `.htaccess` raíz deniega las carpetas enumeradas en sus reglas, pero no bloquea actualmente `cli/`, `libs/` ni `storage/`: configura el hosting para negar el acceso HTTP a `cli/` y `libs/`, y mueve `storage/` fuera del document root o deniega su acceso directo.
+3. Crea la base MySQL y un usuario de aplicación con privilegios mínimos. Para una instalación nueva, inicializa la base vacía con el snapshot oficial descrito arriba. **No lo importes sobre datos existentes**, porque contiene sentencias destructivas y sentencias `INSERT`.
+4. Configura las credenciales mediante variables de entorno del hosting o `config/local.php` fuera del control de versiones. Establece `MERCEDES_APP_URL` con el origen HTTPS y una `MERCEDES_IP_HMAC_KEY` nueva.
+5. Habilita HTTPS. Verifica que las cookies de sesión salgan con `Secure`, `HttpOnly` y `SameSite=Lax`.
+6. Da permisos de escritura solo a los directorios necesarios: `public/uploads/`, `public/assets/icons/` y el destino activo de `storage/backups_pdf/`. No hagas escribibles `config/`, `controllers/`, `models/` ni el resto del código.
+7. Prueba las rutas web, la autenticación Bearer de la APK y los flujos SSE desde el dominio. El proxy o hosting debe permitir las conexiones SSE y no almacenar en buffer los eventos.
+
+La API conserva el prefijo `/mercedes` cuando se instala bajo esa ruta en WAMP; en el dominio raíz se sirve desde `/api`. Actualiza por separado la URL del servidor configurada en la APK.
+
+## 🛡️ Estado de Madurez y Auditoría de Seguridad
+
+**Clasificación: En Producción / Endurecido (Hardened).**
+
+Controles presentes en el código activo:
+
+- **Base de datos:** conexión PDO con excepciones y `PDO::ATTR_EMULATE_PREPARES = false`. Las consultas parametrizadas usan `prepare()`/`execute()`; las consultas constantes sin parámetros pueden ejecutarse directamente con PDO.
+- **CSRF y métodos HTTP:** tokens aleatorios asociados a la sesión se validan en los POST de la aplicación web. Las acciones de escritura de la interfaz usan POST; las mutaciones heredadas por GET se migraron a POST o se deshabilitaron. Las rutas API `api/*` conservan su autenticación Bearer y no pasan por el middleware CSRF web.
+- **Subida de imágenes:** `UploadHelper` centraliza la validación de PNG/JPEG/WebP, MIME, tamaño (máximo 5 MB), dimensiones y nombres aleatorios para imágenes de riders, grupos y turnos. Los `.htaccess` de `public/uploads/` y `public/assets/icons/` bloquean la ejecución de extensiones PHP.
+- **Autenticación y fuerza bruta:** el login web y el login API reutilizan el control de intentos almacenado en `api_login_intentos`: bloqueo por 5 intentos por correo o 20 por IP en una ventana de 15 minutos. Los endpoints públicos de borrado de Riders y Turnos están deshabilitados al no existir acciones correspondientes en la interfaz activa.
+- **Protección del código:** el `.htaccess` raíz deniega el acceso web a las carpetas de código listadas en sus reglas y a ciertas extensiones sensibles, y dirige las rutas de la aplicación al Front Controller. No bloquea actualmente `cli/`, `libs/` ni `storage/`; restringe estas rutas en el hosting antes de exponer la aplicación.
+
+La efectividad en producción también depende de la configuración real de Apache, HTTPS, permisos de archivos, variables de entorno y reglas del proxy. Verifica estos puntos en cada hosting; este README no representa una certificación externa del entorno.
+
+### Mantenimiento
+
+Los instaladores automáticos antiguos y los flujos heredados no forman parte del procedimiento soportado. No los ejecutes para desplegar Solver App. El despliegue documentado es manual y utiliza el esquema oficial únicamente para inicializar una base de datos nueva.

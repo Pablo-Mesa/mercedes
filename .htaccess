@@ -2,6 +2,8 @@ Options -MultiViews
 RewriteEngine On
 
 RewriteRule ^favicon\.ico$ public/images/icono_solver_nobg.png [L]
+# Bloquear acceso directo vía web a directorios internos críticos
+RewriteRule ^(cli|libs|storage|config)(/.*)?$ - [F,L,NC]
 
 SetEnvIfNoCase Authorization "^(.+)$" HTTP_AUTHORIZATION=$1
 
