@@ -62,8 +62,7 @@
         <!-- Token oculto -->
         <input type="hidden" name="token" value="<?= htmlspecialchars($tokenOriginal ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 
-        <!-- CSRF -->
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? ''); ?>">
+        <?= CsrfProtection::field() ?>
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Activar cuenta</button>

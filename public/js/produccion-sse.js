@@ -176,7 +176,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td>${p.turno_nombre === 'Diurno' ? '🌞' : '🌙'} ${esc(p.turno_nombre)}</td>
                     <td> Gs. ${formatGs(tarifa)} </td>
-                    <td><a href="${basePath}/produccion/delete?id=${p.id}" onclick="return confirm('¿Eliminar producción?')" class="btn btn-small btn-danger-outline">Eliminar</a></td>
+                    <td>
+                        <form method="post" action="${basePath}/produccion/delete" class="csrf-action-form" onsubmit="return confirm('¿Eliminar producción?')">
+                            <input type="hidden" name="id" value="${esc(p.id)}">
+                            <input type="hidden" name="csrf_token" value="${window.APP_CSRF_TOKEN}">
+                            <button type="submit" class="btn btn-small btn-danger-outline">Eliminar</button>
+                        </form>
+                    </td>
                 `;
                 tbody.prepend(tr);
             }

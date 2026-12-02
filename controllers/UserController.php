@@ -145,7 +145,7 @@ class UserController extends BaseController
      */
     public function toggleStatus(): void
     {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
 
         if ($id) {
             $this->userModel->toggleStatus($id);

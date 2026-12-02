@@ -46,10 +46,13 @@
                         </td>
                         <td class="actions-cell">
                             <a href="<?= BASE_PATH ?>/usuarios/editar?id=<?= (int)$u['id'] ?>" class="btn btn-small">Editar</a>
-                            <a href="<?= BASE_PATH ?>/usuarios/estado?id=<?= (int)$u['id'] ?>"
-                               class="btn btn-small <?= ((int)$u['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
-                                <?= ((int)$u['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
-                            </a>
+                            <form method="post" action="<?= BASE_PATH ?>/usuarios/estado" class="csrf-action-form">
+                                <?= CsrfProtection::field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                                <button type="submit" class="btn btn-small <?= ((int)$u['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
+                                    <?= ((int)$u['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>

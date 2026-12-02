@@ -73,7 +73,7 @@ class TarifasController extends BaseController
         // Toggle habilitar/deshabilitar encabezado
     public function toggleEncabezado(): void
     {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         if ($id) {
             $this->encabezadoModel->setActiveEncabezado($id);
             $_SESSION['success'] = 'Estado de tarifa actualizado correctamente.';
@@ -84,7 +84,7 @@ class TarifasController extends BaseController
     // Eliminar encabezado
     public function delete(): void
     {
-        $id_encabezado = (int)($_GET['id'] ?? 0);
+        $id_encabezado = (int)($_POST['id'] ?? 0);
         if ($id_encabezado > 0) {
             $this->encabezadoModel->delete($id_encabezado);
             $_SESSION['success'] = 'Tarifa eliminada correctamente.';

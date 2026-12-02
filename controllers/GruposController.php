@@ -81,7 +81,7 @@ class GruposController extends BaseController {
     }
 
     public function delete() {
-        $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         $this->grupoModel->delete($id);
         header('Location: ' . BASE_PATH . '/grupos');
         exit;
@@ -120,7 +120,7 @@ class GruposController extends BaseController {
     }
 
     public function guardarTarifas(): void {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         $encabezadosSeleccionados = $_POST['encabezados'] ?? [];
 
         $grupoEncabezadoModel = new GrupoEncabezadoTarifaModel();

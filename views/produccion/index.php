@@ -128,11 +128,11 @@
                 <td> Gs. <?= number_format((float)$p['tarifa_detalle'], 0, ',', '.') ?> </td>              
                 <!-- <td><?= htmlspecialchars($p['usuario_nombre']) ?></td> -->              
                 <td>
-                    <a href="<?= BASE_PATH ?>/produccion/delete?id=<?= $p['id'] ?>"
-                      onclick="return confirm('¿Eliminar producción?')"
-                      class="btn btn-small btn-danger-outline">
-                      Eliminar                   
-                    </a>
+                    <form method="post" action="<?= BASE_PATH ?>/produccion/delete" class="csrf-action-form" onsubmit="return confirm('¿Eliminar producción?')">
+                      <?= CsrfProtection::field() ?>
+                      <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+                      <button type="submit" class="btn btn-small btn-danger-outline">Eliminar</button>
+                    </form>
                 </td>
               </tr>
           <?php endforeach; ?>
@@ -152,6 +152,7 @@
 
     <!-- Aquí va tu formulario -->
     <form method="post" action="<?= BASE_PATH ?>/produccion/store">
+      <?= CsrfProtection::field() ?>
 
       <div class="form-group">
         <label for="rider">Rider:</label>                

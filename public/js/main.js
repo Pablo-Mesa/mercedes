@@ -70,9 +70,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Confirmación antes de activar/desactivar un usuario (acción reversible)
-    document.querySelectorAll('a[href*="/usuarios/estado"]').forEach(function (link) {
-        link.addEventListener('click', function (e) {
-            const isDeactivating = link.classList.contains('btn-danger-outline');
+    document.querySelectorAll('form[action*="/usuarios/estado"]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            const button = form.querySelector('button[type="submit"]');
+            const isDeactivating = button && button.classList.contains('btn-danger-outline');
             const mensaje = isDeactivating
                 ? '¿Deseas desactivar este usuario? Podrás reactivarlo cuando quieras.'
                 : '¿Deseas activar este usuario nuevamente?';
@@ -381,7 +382,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     </td>
                     ${rendicionCell}
                     <td class="acciones-col hidden">
-                        <a href="${APP_BASE_PATH}/produccion/delete?id=${p.id}" class="btn btn-danger">&#128465; Eliminar</a>
+                        <form method="post" action="${APP_BASE_PATH}/produccion/delete" class="csrf-action-form" onsubmit="return confirm('¿Eliminar producción?')">
+                            <input type="hidden" name="id" value="${encodeURIComponent(p.id)}">
+                            <input type="hidden" name="csrf_token" value="${window.APP_CSRF_TOKEN}">
+                            <button type="submit" class="btn btn-danger">&#128465; Eliminar</button>
+                        </form>
                     </td>
                 </tr>`;
             });
@@ -570,7 +575,18 @@ document.addEventListener('DOMContentLoaded', function () {
             const idProduccion = e.target.dataset.id;
             const estado = e.target.checked ? 1 : 0;
             Loader.show();
-            fetch(APP_BASE_PATH + '/produccion/rendicion_update?id=' + idProduccion + '&estado=' + estado)
+            const parametros = new URLSearchParams({
+                id: String(idProduccion),
+                estado: String(estado)
+            });
+            fetch(APP_BASE_PATH + '/produccion/rendicion_update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-CSRF-Token': window.APP_CSRF_TOKEN
+                },
+                body: parametros.toString()
+            })
             .then(res => {
                 if (!res.ok) {
                 throw new Error('Respuesta HTTP inválida');

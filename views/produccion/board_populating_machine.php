@@ -9,6 +9,7 @@ $errorMaquina = $errorMaquina ?? null;
   <p>Genera registros de producción de prueba para los riders y grupos disponibles.</p>
 
   <form method="post" action="<?= BASE_PATH ?>/produccion/board-populating-machine" class="form-group">
+    <?= CsrfProtection::field() ?>
     <label for="fecha-poblado">Día a poblar</label>
     <input
       type="date"

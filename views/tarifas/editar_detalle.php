@@ -2,6 +2,7 @@
   <h2>Editar detalle de la tarifa: <?= htmlspecialchars($encabezado['titulo']) ?></h2>
 
   <form action="update_detalle.php?id=<?= $detalle['id'] ?>&id_encabezado=<?= $encabezado['id_encabezado_tarifa'] ?>" method="POST">
+    <?= CsrfProtection::field() ?>
     <div>
       <label for="desde">Desde:</label>
       <input type="number" step="0.01" name="desde" id="desde" value="<?= $detalle['desde'] ?>" required>

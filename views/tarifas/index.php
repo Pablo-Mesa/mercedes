@@ -35,10 +35,13 @@
             <?php endif; ?>
           </td>
           <td>
-            <a href="<?= BASE_PATH ?>/tarifas/estado?id=<?= (int)$encabezado['id_encabezado_tarifa'] ?>"
-              class="btn btn-small <?= ((int)$encabezado['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
-              <?= ((int)$encabezado['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
-            </a>
+            <form method="post" action="<?= BASE_PATH ?>/tarifas/estado" class="csrf-action-form">
+              <?= CsrfProtection::field() ?>
+              <input type="hidden" name="id" value="<?= (int)$encabezado['id_encabezado_tarifa'] ?>">
+              <button type="submit" class="btn btn-small <?= ((int)$encabezado['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
+                <?= ((int)$encabezado['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
+              </button>
+            </form>
             <a href="<?= BASE_PATH ?>/tarifas/detalles?id=<?= (int)$encabezado['id_encabezado_tarifa'] ?>" class="btn btn-small">Ver Detalles</a>
           </td>
         </tr>

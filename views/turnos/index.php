@@ -37,10 +37,13 @@ $turnos = $turnos ?? [];
                         </td>
                         <td>
                             <a href="<?= BASE_PATH ?>/turnos/edit?id=<?= $t['id'] ?>" class="btn btn-sm btn-warning">Editar</a>
-                            <a href="<?= BASE_PATH ?>/turnos/toggleStatus?id=<?= (int)$t['id'] ?>"
-                               class="btn btn-small <?= ((int)$t['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
-                                <?= ((int)$t['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
-                            </a>
+                            <form method="post" action="<?= BASE_PATH ?>/turnos/toggleStatus" class="csrf-action-form">
+                                <?= CsrfProtection::field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
+                                <button type="submit" class="btn btn-small <?= ((int)$t['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
+                                    <?= ((int)$t['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>

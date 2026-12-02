@@ -188,7 +188,7 @@ class TurnosController extends BaseController
 
     /** Activar/Desactivar Turnos */
     public function toggleStatus(): void {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         $turno = $this->turnoModel->getById($id);
         if ($id) {
             $this->turnoModel->toggleTurnoStatus($id);

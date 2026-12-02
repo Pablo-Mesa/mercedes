@@ -15,6 +15,7 @@ $puntosControl = $puntosControl ?? [];
 <div class="panel form-panel-medium">
 
     <form action="<?= htmlspecialchars($formAction ?? '', ENT_QUOTES, 'UTF-8') ?>" method="post" enctype="multipart/form-data" class="form-panel-medium">
+        <?= CsrfProtection::field() ?>
     
         <?php if ($grupo): ?>
             <input type="hidden" name="id" value="<?= (int)$grupo['id_grupo'] ?>">

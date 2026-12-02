@@ -71,6 +71,7 @@ class AuthController extends BaseController
 
         // Regenerar sesión
         session_regenerate_id(true);
+        CsrfProtection::rotate();
 
         // Sesión básica
         $_SESSION['user_id']        = (int) $user['id'];

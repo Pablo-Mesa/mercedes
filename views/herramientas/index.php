@@ -6,6 +6,7 @@
     </div>
   <?php endif; ?>
   <form method="POST" action="<?= BASE_PATH ?>/herramientas" class="herramientas-selector">
+    <?= CsrfProtection::field() ?>
     <label>
       <input type="checkbox" name="herramientas[cuaderno]" value="1" id="toggleCuaderno" <?= !empty($herramientasSeleccionadas['cuaderno']) ? 'checked' : '' ?>> Activar Cuaderno
     </label>

@@ -25,6 +25,7 @@
 
         <?php if (!empty($punto)): ?>    
             <form id="formPuntoControl" class="form-grid">
+                <?= CsrfProtection::field() ?>
 
                 <!-- fila 1: campos + mapa+radio -->
                 <div class="row">

@@ -4,6 +4,7 @@
 
 <div class="panel form-panel-medium">
     <form action="<?= isset($turno) ? BASE_PATH . '/turnos/update' : BASE_PATH . '/turnos/store' ?>" method="post" enctype="multipart/form-data">
+        <?= CsrfProtection::field() ?>
         <?php if (isset($turno)): ?>
             <input type="hidden" name="id" value="<?= (int)$turno['id'] ?>">
             <!-- Agregado: Conserva la ruta del icono actual si no se sube uno nuevo al editar -->

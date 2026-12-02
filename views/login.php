@@ -32,6 +32,7 @@ if (session_status() === PHP_SESSION_NONE) {
             <?php endif; ?>
 
             <form action="<?= BASE_PATH ?>/login" method="POST" class="login-form" id="loginForm">
+                <?= CsrfProtection::field() ?>
                 <div class="form-group">
                     <label for="email">Correo electrónico</label>
                     <input type="email" id="email" name="email" placeholder="admin@correo.com" required autofocus>

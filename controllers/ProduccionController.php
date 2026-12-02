@@ -135,8 +135,8 @@ class ProduccionController extends BaseController
 
     public function rendicionUpdate(): void
     {
-        $id = (int) ($_GET['id'] ?? 0);
-        $estado = (int) ($_GET['estado'] ?? 0);
+        $id = (int) ($_POST['id'] ?? 0);
+        $estado = (int) ($_POST['estado'] ?? 0);
 
         if ($id <= 0) {
             $this->json(['success' => false, 'error' => 'ID inválido'], 400);
@@ -147,7 +147,7 @@ class ProduccionController extends BaseController
 
     public function delete(): void
     {
-        $id = (int) ($_GET['id'] ?? 0);
+        $id = (int) ($_POST['id'] ?? 0);
 
         if ($id > 0) {
             $this->produccionModel->delete($id);

@@ -88,6 +88,7 @@
 
                                 <div class="flex-0">
                                     <form action="<?= htmlspecialchars($formAction ?? '', ENT_QUOTES, 'UTF-8') ?>" method="POST" class="inline-form">
+                                        <?= CsrfProtection::field() ?>
                                         <input type="hidden" name="punto_control_id" value="<?= htmlspecialchars($puntoControl['id'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         <input type="hidden" name="grupo_id" value="<?= $g['id_grupo'] ?>">
                                         <input type="hidden" name="turno_id" value="<?= $t['id'] ?>">

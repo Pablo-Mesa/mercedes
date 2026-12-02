@@ -12,6 +12,8 @@ date_default_timezone_set('America/Asuncion');
 $rutaSolicitada = isset($_GET['url']) ? trim($_GET['url'], '/') : '';
 
 $esApiMovil = str_starts_with($rutaSolicitada, 'api/');
+$url = isset($_GET['url']) ? trim($_GET['url'], '/') : '';
+$url = filter_var($url, FILTER_SANITIZE_URL);
 
 $scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
 $scriptDirectory = str_replace('\\', '/', dirname($scriptName));
@@ -62,6 +64,43 @@ if (!$esApiMovil && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once __DIR__ . '/helpers/CsrfProtection.php';
+
+if (!$esApiMovil) {
+    CsrfProtection::token();
+
+    $postOnlyRoutes = [
+        'logout',
+        'usuarios/estado',
+        'tarifas/estado',
+        'tarifas/eliminar',
+        'tarifas/detalle_estado',
+        'detalles/eliminar',
+        'riders/toggleStatus',
+        'riders/sendActivation',
+        'produccion/rendicion_update',
+        'produccion/delete',
+        'grupos/eliminar',
+        'grupos/guardar_tarifas',
+        'turnos/store',
+        'turnos/update',
+        'turnos/toggleStatus',
+        'activar-rider/store',
+    ];
+
+    if (in_array($url, $postOnlyRoutes, true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        exit('Método no permitido.');
+    }
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !CsrfProtection::isValidRequest()) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Solicitud no válida. Recarga la página e inténtalo nuevamente.');
+    }
+}
+
 require_once __DIR__ . '/config/Database.php';
 require_once __DIR__ . '/models/User.php';
 require_once __DIR__ . '/controllers/AuthController.php';
@@ -96,10 +135,6 @@ require_once __DIR__ . '/models/TurnoModel.php';
 require_once __DIR__ . '/app/repositories/AsistenciasRepository.php';
 require_once __DIR__ . '/app/services/AsistenciaStreamService.php';
 require_once __DIR__ . '/models/SettingsModel.php';
-
-// Captura y limpia la ruta solicitada (sin query string, sin slashes sobrantes)
-$url = isset($_GET['url']) ? trim($_GET['url'], '/') : '';
-$url = filter_var($url, FILTER_SANITIZE_URL);
 
 switch ($url) {
 
@@ -247,21 +282,21 @@ switch ($url) {
     case 'detalles/editar':
         $detallesController = new DetallesController();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $detallesController->update($_GET['id'], $_GET['id_encabezado']);
+            $detallesController->update((int)($_POST['id'] ?? 0), (int)($_POST['id_encabezado'] ?? 0));
         }
         break;
 
     case 'tarifas/detalle_estado':
         $detallesController = new DetallesController();
-        $id = (int)($_GET['id'] ?? 0);
-        $id_encabezado = (int)($_GET['id_encabezado'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
+        $id_encabezado = (int)($_POST['id_encabezado'] ?? 0);
         $detallesController->toggleDetalle($id, $id_encabezado);
         break;
     
 
     case 'detalles/eliminar':
         $detallesController = new DetallesController();
-        $detallesController->delete($_GET['id'], $_GET['id_encabezado']);
+        $detallesController->delete((int)($_POST['id'] ?? 0), (int)($_POST['id_encabezado'] ?? 0));
         break;
 
     case 'riders':

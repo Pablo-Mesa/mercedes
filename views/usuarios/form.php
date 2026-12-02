@@ -13,6 +13,7 @@ $isEdit = !empty($usuario);
 
 <div class="panel form-panel">
     <form action="<?= htmlspecialchars($formAction) ?>" method="POST" class="grid-form">
+        <?= CsrfProtection::field() ?>
 
         <?php if ($isEdit): ?>
             <input type="hidden" name="id" value="<?= (int)$usuario['id'] ?>">

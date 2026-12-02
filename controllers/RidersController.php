@@ -99,7 +99,7 @@ class RidersController extends BaseController {
 
     /** Activar/Desactivar Rider */
     public function toggleStatus(): void {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         if ($id) {
             $this->userModel->toggleRiderStatus($id);
             $_SESSION['success'] = 'Estado de rider actualizado correctamente.';
@@ -140,7 +140,7 @@ class RidersController extends BaseController {
 
     public function sendActivation(): void
     {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int)($_POST['id'] ?? 0);
         $rider = $this->userModel->getRiderById($id);
 
         if (!$rider) {

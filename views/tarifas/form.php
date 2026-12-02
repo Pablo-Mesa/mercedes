@@ -13,6 +13,7 @@ $isEdit = !empty($tarifas);
 
 <div class="panel form-panel">
   <form action="<?= htmlspecialchars($formAction) ?>" method="POST" enctype="multipart/form-data" class="grid-form">
+    <?= CsrfProtection::field() ?>
     
     <div class="d-flex flex-column justify-center align-center">  
 

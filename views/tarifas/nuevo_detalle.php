@@ -7,6 +7,7 @@
   
 <div class="panel form-panel-medium">
   <form class="" action="<?= BASE_PATH ?>/tarifas/nuevo_detalle?id_encabezado=<?= $encabezado['id_encabezado_tarifa'] ?>" method="POST">
+    <?= CsrfProtection::field() ?>
     
     <div class="form-group">
       <label for="desde">Desde:</label>

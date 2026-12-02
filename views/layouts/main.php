@@ -42,7 +42,10 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
         <link rel="icon" type="image/svg+xml" href="<?= BASE_PATH ?>/public/images/icono_solver_nobg.png">
         <link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/style.css">
         <link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/css_cubo.css">
-        <script>window.APP_BASE_PATH = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+        <script>
+            window.APP_BASE_PATH = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+            window.APP_CSRF_TOKEN = <?= json_encode(CsrfProtection::token(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        </script>
         <script src="<?= BASE_PATH ?>/public/js/tool-kit-v002.js"></script>
         <!-- Copia esto dentro de tu <head> -->
         <link rel="stylesheet" href="https://cloudflare.com">                
@@ -191,9 +194,12 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                         <a href="<?= BASE_PATH ?>/aboutdev" class="value">
                             <?= render_icon('dev', 'nav-icon') ?> About Dev
                         </a>
-                        <a href="<?= BASE_PATH ?>/logout" class="value">
-                            <?= render_icon('logout', 'nav-icon') ?> Cerrar sesión
-                        </a>
+                        <form method="post" action="<?= BASE_PATH ?>/logout" class="csrf-action-form">
+                            <?= CsrfProtection::field() ?>
+                            <button type="submit" class="value">
+                                <?= render_icon('logout', 'nav-icon') ?> Cerrar sesión
+                            </button>
+                        </form>
                         </div>
                     </div>
                 </div>

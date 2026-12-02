@@ -52,19 +52,22 @@
                                     Activado
                                 </span>
                             <?php else: ?>
-                                <a href="<?= BASE_PATH ?>/riders/sendActivation?id=<?= (int)$r['id'] ?>"
-                                    class="btn btn-small btn-info-outline"
-                                    target="_blank">
-                                    Activar por WhatsApp
-                                </a>
+                                <form method="post" action="<?= BASE_PATH ?>/riders/sendActivation" target="_blank" class="csrf-action-form">
+                                    <?= CsrfProtection::field() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                    <button type="submit" class="btn btn-small btn-info-outline">Activar por WhatsApp</button>
+                                </form>
                             <?php endif; ?>
                         </td>
                         <td>
                             <a href="<?= BASE_PATH ?>/riders/editar?id=<?= (int)$r['id'] ?>" class="btn btn-small">Editar</a>
-                            <a href="<?= BASE_PATH ?>/riders/toggleStatus?id=<?= (int)$r['id'] ?>"
-                               class="btn btn-small <?= ((int)$r['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
-                                <?= ((int)$r['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
-                            </a>
+                            <form method="post" action="<?= BASE_PATH ?>/riders/toggleStatus" class="csrf-action-form">
+                                <?= CsrfProtection::field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                <button type="submit" class="btn btn-small <?= ((int)$r['is_active'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
+                                    <?= ((int)$r['is_active'] === 1) ? 'Desactivar' : 'Activar' ?>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>

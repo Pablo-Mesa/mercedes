@@ -2710,6 +2710,15 @@ facturas-table[type="date"]::-webkit-calendar-picker-indicator {
   display: flex;
 }
 
+.csrf-action-form {
+  display: inline;
+  margin: 0;
+}
+
+.csrf-action-form button {
+  font-family: inherit;
+}
+
 .config-dropdown .value {
   background-color: transparent;
   border: none;

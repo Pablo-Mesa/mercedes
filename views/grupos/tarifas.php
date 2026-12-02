@@ -3,7 +3,9 @@
 </div>
 
 <div class="panel form-panel-medium">
-    <form action="<?= BASE_PATH ?>/grupos/guardar_tarifas?id=<?= $grupo['id_grupo'] ?>" method="post">
+    <form action="<?= BASE_PATH ?>/grupos/guardar_tarifas" method="post">
+        <?= CsrfProtection::field() ?>
+        <input type="hidden" name="id" value="<?= (int)$grupo['id_grupo'] ?>">
         <?php foreach ($encabezados as $enc): ?>
             <div class="form-check custom-check">
                 <input type="checkbox" name="encabezados[]" value="<?= $enc['id_encabezado_tarifa'] ?>"

@@ -304,6 +304,7 @@ $suma_total_tarifa = 0;
 
     <!-- formulario -->
     <form id="formProduccion" action="<?= BASE_PATH ?>/produccion/store" method="post">
+      <?= CsrfProtection::field() ?>
       
       <!-- fecha y turno -->
       <div class="content-generic">

@@ -50,10 +50,14 @@
           </td>
           <td>
             <?php if ($encabezado['is_active']): ?>
-              <a href="<?= BASE_PATH ?>/tarifas/detalle_estado?id=<?= (int)$detalle['id'] ?>&id_encabezado=<?= (int)$encabezado['id_encabezado_tarifa'] ?>"
-                class="btn btn-small <?= ((int)$detalle['disponible'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
-                <?= ((int)$detalle['disponible'] === 1) ? 'Desactivar' : 'Activar' ?>
-              </a>
+              <form method="post" action="<?= BASE_PATH ?>/tarifas/detalle_estado" class="csrf-action-form">
+                <?= CsrfProtection::field() ?>
+                <input type="hidden" name="id" value="<?= (int)$detalle['id'] ?>">
+                <input type="hidden" name="id_encabezado" value="<?= (int)$encabezado['id_encabezado_tarifa'] ?>">
+                <button type="submit" class="btn btn-small <?= ((int)$detalle['disponible'] === 1) ? 'btn-danger-outline' : 'btn-success-outline' ?>">
+                  <?= ((int)$detalle['disponible'] === 1) ? 'Desactivar' : 'Activar' ?>
+                </button>
+              </form>
             <?php else: ?>
               <em>Acciones bloqueadas</em>
             <?php endif; ?>
