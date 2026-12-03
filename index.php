@@ -45,6 +45,8 @@ header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+    || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string)$_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+    || (!empty($_SERVER['HTTP_CF_VISITOR']) && str_contains((string)$_SERVER['HTTP_CF_VISITOR'], '"https"'))
     || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443;
 
 if ($isHttps) {
@@ -52,11 +54,10 @@ if ($isHttps) {
 }
 
 if (!$esApiMovil && session_status() === PHP_SESSION_NONE) {
-    ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_set_cookie_params([
         'lifetime' => 0,
-        'path' => BASE_PATH === '' ? '/' : BASE_PATH . '/',
+        'path' => '/',
         'secure' => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',
@@ -99,6 +100,7 @@ if (!$esApiMovil) {
         header('Content-Type: text/plain; charset=utf-8');
         exit('Solicitud no válida. Recarga la página e inténtalo nuevamente.');
     }
+    
 }
 
 require_once __DIR__ . '/config/Database.php';

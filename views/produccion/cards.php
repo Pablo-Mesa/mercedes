@@ -338,9 +338,9 @@ $suma_total_tarifa = 0;
       <!-- lista grupos -->
       <?php if ($_SESSION['user_role'] === 'admin'): ?>
         <div class="form-group">
-          <label for="grupo">Grupo:</label>
+          <label for="grupo">Empresa:</label>
           <select name="id_grupo" id="grupo" required>
-            <option value="">-- Seleccionar Grupo --</option>
+            <option value="">-- Seleccionar Empresa --</option>
             <?php foreach ($grupos as $g): ?>
               <option value="<?= $g['id_grupo'] ?>"><?= htmlspecialchars($g['nombre']) ?></option>
             <?php endforeach; ?>

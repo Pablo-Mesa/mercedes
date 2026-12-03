@@ -720,11 +720,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Verifica que ambos elementos existan y que turnoSelect sea realmente un <select>
     function actualizarIcono() {
-        // Verifica que ambos elementos existan y que turnoSelect sea realmente un <select>
-        if (!turnoSelect || !turnoSelect.selectedOptions || !turnoIconPreview) return;
+        if (!turnoSelect?.selectedOptions || !turnoIconPreview) return;
 
-        const iconUrl = turnoSelect.selectedOptions?.dataset.icon;
+        const selectedOption = turnoSelect.selectedOptions[0];
+        const iconUrl = selectedOption?.dataset?.icon;
+
         if (iconUrl) {
             turnoIconPreview.style.backgroundImage = `url(${iconUrl})`;
         } else {
