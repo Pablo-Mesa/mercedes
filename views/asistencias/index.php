@@ -34,6 +34,7 @@
             <thead>
                 <tr>
                     <th>Fecha</th>
+                    <th>Punto de Control</th>                    
                     <th>Rider</th>
                     <th>Hora</th>                            
                     <th>Observaciones</th>
@@ -44,6 +45,13 @@
                     <?php foreach ($asistencias as $a): ?>                        
                         <tr id="asistencia-<?= (int)$a['id'] ?>">
                             <td><?= htmlspecialchars(isset($a['fecha']) && $a['fecha'] !== '' ? date('d-m-Y', strtotime($a['fecha'])) : '') ?></td>
+                            <td>
+                                <?= htmlspecialchars($a['punto_control_titulo'] ?? '') ?>
+                                <br>
+                                <small>
+                                    <?= htmlspecialchars($a['grupo_nombre'] ?? '') ?>
+                                </small>
+                            </td>
                             <td><?= htmlspecialchars($a['rider_name'] ?? '') ?></td>
                             <td>                                
                                 <?php if (($a['tipo'] ?? '') === 'entrada'): ?>
@@ -53,9 +61,11 @@
                                 <?php else: ?>
                                     <span class="badge bg-secondary">N/D</span>
                                 <?php endif; ?>
-                                <small># <?= htmlspecialchars($a['dispositivo'] ?? '') ?></small>
+                                # <?= htmlspecialchars($a['hora'] ?? '') ?>
                                 <br>    
-                                <?= htmlspecialchars($a['hora'] ?? '') ?>                                
+                                <small>
+                                    <?= htmlspecialchars($a['dispositivo'] ?? '') ?>                                
+                                </small>    
                             </td>                            
                             <td><?= htmlspecialchars($a['observaciones'] ?? '') ?></td>
                         </tr>

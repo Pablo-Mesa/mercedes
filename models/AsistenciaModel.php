@@ -101,17 +101,20 @@ class AsistenciaModel
     public function getByDate(string $fecha): array
     {
         $sql = "
-            SELECT
-                a.*,
-                u.name AS rider_name,
-                u.phone AS rider_contacto,
-                u.foto_perfil
-            FROM asistencias a
-            INNER JOIN usuarios u
-                ON a.rider_id = u.id
-                AND u.role_id = 3
-            WHERE a.fecha = :fecha
-            ORDER BY a.hora ASC
+            SELECT 
+                a.*, 
+                u.name AS rider_name, 
+                u.phone AS rider_contacto, 
+                u.foto_perfil,
+                g.nombre AS grupo_nombre,
+                g.id_punto_control,
+                pc.titulo AS punto_control_titulo
+            FROM asistencias a 
+            INNER JOIN usuarios u ON a.rider_id = u.id AND u.role_id = 3 
+            LEFT JOIN grupos g ON a.grupo_id = g.id_grupo
+            LEFT JOIN punto_control pc ON g.id_punto_control = pc.id
+            WHERE a.fecha = :fecha 
+            ORDER BY a.hora ASC    
         ";
 
         $stmt = $this->db->prepare($sql);
