@@ -28,7 +28,10 @@ $turnos = $turnos ?? [];
                 <?php foreach ($turnos as $t): ?>
                     <tr>
                         <td><?= htmlspecialchars($t['turno']) ?></td>
-                        <td><?= htmlspecialchars($t['hora_inicio']) ?></td>
+                        <td>
+                            <?= htmlspecialchars($t['hora_inicio']) ?><br>
+                            <small>(Disponible <?= htmlspecialchars($t['minutos_anticipacion']) ?> min. antes)</small>
+                        </td>
                         <td><?= htmlspecialchars($t['hora_fin']) ?></td>
                         <td>
                             <?php if (!empty($t['url_icono'])): ?>

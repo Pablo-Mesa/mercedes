@@ -77,6 +77,13 @@ class TurnosController extends BaseController
         $horaInicio = $_POST['hora_inicio'] ?? '';
         $horaFin = $_POST['hora_fin'] ?? '';
 
+        // Validar lista blanca de minutos permitidos (15 por defecto si llega algo inválido)
+        $minutosPermitidos = [0, 5,10,15,30];
+        $minutosAnticipacion = (int)($_POST['minutos_anticipacion'] ?? 15);
+        if (!in_array($minutosAnticipacion, $minutosPermitidos, true)) {
+            $minutosAnticipacion = 15;
+        }
+
         // 3. Validar que los campos obligatorios no lleguen vacíos antes de tocar la BD
         if ($turno === '' || $horaInicio === '' || $horaFin === '' || $idGrupo === 0) {
             header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo . "&error=campos_incompletos");
@@ -86,6 +93,7 @@ class TurnosController extends BaseController
         $data = [
             'turno' => $turno,
             'hora_inicio' => $horaInicio,
+            'minutos_anticipacion' => $minutosAnticipacion,
             'hora_fin' => $horaFin,
             'id_grupo' => $idGrupo
         ];
@@ -138,6 +146,12 @@ class TurnosController extends BaseController
         $horaInicio = $_POST['hora_inicio'] ?? '';
         $horaFin = $_POST['hora_fin'] ?? '';
 
+        $minutosPermitidos = [0, 5,10,15,30];
+        $minutosAnticipacion = (int)($_POST['minutos_anticipacion'] ?? 15);
+        if (!in_array($minutosAnticipacion, $minutosPermitidos, true)) {
+            $minutosAnticipacion = 15;
+        }
+
         // 3. Validar que existan el ID del turno y los campos obligatorios
         if ($id === 0 || $idGrupo === 0 || $turno === '' || $horaInicio === '') {
             header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo);
@@ -153,6 +167,7 @@ class TurnosController extends BaseController
         $data = [
             'turno' => $turno,
             'hora_inicio' => $horaInicio,
+            'minutos_anticipacion' => $minutosAnticipacion,
             'hora_fin' => $horaFin,
             'id_grupo' => $idGrupo
         ];

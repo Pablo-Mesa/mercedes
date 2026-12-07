@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/AsistenciaModel.php';
 require_once __DIR__ . '/../models/RiderModel.php';
 require_once __DIR__ . '/../models/PuntoControlModel.php';
 require_once __DIR__ . '/../models/GruposModel.php';
+require_once __DIR__ . '/../models/TurnoModel.php';
 require_once __DIR__ . '/BaseController.php';
 require_once __DIR__ . '/../app/services/AsistenciasService.php';
 
@@ -38,7 +39,6 @@ class AsistenciasController extends BaseController
         // Validar rol según la ruta: el stream SSE es para el panel admin, el resto para riders
         $uri = $_SERVER['REQUEST_URI'] ?? '';
         if (str_contains($uri, '/stream')) {
-            // Ajusta el nombre del rol si en tu sistema es 'administrador' o 'superadmin'
             $this->requireRole(['admin']);
         } else {
             $this->requireRole(['rider']);
@@ -73,16 +73,28 @@ class AsistenciasController extends BaseController
      */
     public function store(): void
     {
-        // Forzar zona horaria local de Asunción
-        date_default_timezone_set('America/Asuncion');
+        $zonaHoraria = new DateTimeZone('America/Asuncion');
+        $ahora       = new DateTimeImmutable('now', $zonaHoraria);
+        $tipo        = $_POST['tipo'] ?? 'entrada';
+        $turnoId     = (int)($_POST['turno_id'] ?? 0);
+        $fechaJornada = $ahora->format('Y-m-d');
+
+        // Si es entrada, determinar la fecha real de la jornada (considerando turnos nocturnos)
+        if ($tipo === 'entrada' && $turnoId > 0) {
+            $turno = $this->turnoModel->getById($turnoId);
+            if ($turno) {
+                $evaluacion = $this->asistenciasService->evaluarVentanaTurno($turno, $ahora);
+                $fechaJornada = $evaluacion['fecha_jornada'];
+            }
+        }
 
         $payload = [
             'rider_id'        => $_SESSION['rider_id'] ?? null,
             'grupo_id'        => $_POST['grupo_id'] ?? null,
-            'turno_id'        => $_POST['turno_id'] ?? null,
-            'fecha'           => date('Y-m-d'),
-            'hora'            => date('H:i:s'),
-            'tipo'            => $_POST['tipo'] ?? 'entrada',
+            'turno_id'        => $turnoId ?: null,
+            'fecha'           => $fechaJornada,
+            'hora'            => $ahora->format('H:i:s'),
+            'tipo'            => $tipo,
             'lat'             => $_POST['lat'] ?? null,
             'lon'             => $_POST['lon'] ?? null,
             'dispositivo'     => $_POST['dispositivo'] ?? 'web',
@@ -100,6 +112,14 @@ class AsistenciasController extends BaseController
                 'message'    => implode(' ', $errors),
             ], 400);
             return;
+        }
+
+        // Cerrar automáticamente entradas huérfanas de días anteriores antes de marcar la nueva llegada
+        if ($payload['tipo'] === 'entrada') {
+            $this->asistenciasService->cerrarEntradasPendientesAnteriores(
+                (int)$payload['rider_id'],
+                $payload['fecha']
+            );
         }
 
         $success = $this->asistenciasService->registrar($payload);
@@ -147,12 +167,10 @@ class AsistenciasController extends BaseController
 
     public function form(): void
     {
-        // Forzar zona horaria local de Asunción
-        date_default_timezone_set('America/Asuncion');
-
-        $riderId = $_SESSION['rider_id'] ?? null;
-        $fecha   = date('Y-m-d');
-        $horaActual = date('H:i:s');
+        $zonaHoraria = new DateTimeZone('America/Asuncion');
+        $ahora       = new DateTimeImmutable('now', $zonaHoraria);
+        $fecha       = $ahora->format('Y-m-d');
+        $riderId     = $_SESSION['rider_id'] ?? null;
 
         if (!$riderId) {
             $this->redirect(BASE_PATH . '/login');
@@ -161,14 +179,14 @@ class AsistenciasController extends BaseController
         $grupos = $this->grupoModel->getByRider($riderId);
 
         foreach ($grupos as &$g) {
-            $turnos = $this->turnoModel->getByGrupo($g['id_grupo']);
-            // Filtrar solo turnos activos según hora actual
-            $g['turnos'] = array_filter($turnos, function($t) use ($horaActual) {
-                return $horaActual >= $t['hora_inicio'] && $horaActual <= $t['hora_fin'];
-            });
+            $g['turnos'] = $this->turnoModel->getByGrupo($g['id_grupo']);
         }
+        unset($g);
 
         $asistencias = $this->asistenciaModel->getByRiderAndDate($riderId, $fecha);
+
+        // El servicio aplica la regla de minutos_anticipacion y prepara los estados para la vista
+        $grupos = $this->asistenciasService->prepararTurnosDisponibles($grupos, $asistencias, $ahora);
 
         $this->renderLayout('rider_asistencia/form', [
             'formAction'   => BASE_PATH . '/rider_asistencia/form',
@@ -177,5 +195,4 @@ class AsistenciasController extends BaseController
             'asistencias'  => $asistencias
         ]);
     }    
-    
 }

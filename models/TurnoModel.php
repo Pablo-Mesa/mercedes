@@ -45,28 +45,34 @@ class TurnoModel
 
     public function insert(array $data): bool
     {
-        $sql = "INSERT INTO turnos (turno, hora_inicio, hora_fin, url_icono, id_grupo)
-        VALUES (:turno, :hora_inicio, :hora_fin, :url_icono, :id_grupo)";
+        $sql = "INSERT INTO turnos (turno, hora_inicio, minutos_anticipacion, hora_fin, url_icono, id_grupo)
+                VALUES (:turno, :hora_inicio, :minutos_anticipacion, :hora_fin, :url_icono, :id_grupo)";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             ':turno' => $data['turno'],
             ':hora_inicio' => $data['hora_inicio'],
+            ':minutos_anticipacion' => $data['minutos_anticipacion'],
             ':hora_fin' => $data['hora_fin'],
             ':url_icono' => $data['url_icono'],
             ':id_grupo' => $data['id_grupo']
         ]);
-    }
-
+        
+        }
     public function update(int $id, array $data): bool
     {
         $sql = "UPDATE turnos
-        SET turno = :turno, hora_inicio = :hora_inicio, hora_fin = :hora_fin,
-        url_icono = :url_icono, id_grupo = :id_grupo
-        WHERE id = :id";
+                SET turno = :turno, 
+                    hora_inicio = :hora_inicio, 
+                    minutos_anticipacion = :minutos_anticipacion, 
+                    hora_fin = :hora_fin,
+                    url_icono = :url_icono, 
+                    id_grupo = :id_grupo
+                WHERE id = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             ':turno' => $data['turno'],
             ':hora_inicio' => $data['hora_inicio'],
+            ':minutos_anticipacion' => $data['minutos_anticipacion'],
             ':hora_fin' => $data['hora_fin'],
             ':url_icono' => $data['url_icono'],
             ':id_grupo' => $data['id_grupo'],

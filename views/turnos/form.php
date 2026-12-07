@@ -25,6 +25,22 @@
         </div>
 
         <div class="form-group">
+            <label for="minutos_anticipacion">Anticipación permitida para llegada (minutos)</label>
+            <select name="minutos_anticipacion" id="minutos_anticipacion" class="form-control" required>
+                <?php 
+                $opciones_minutos = [5,10,15,30];
+                $valor_actual = isset($turno['minutos_anticipacion']) ? (int)$turno['minutos_anticipacion'] : 15;
+                
+                foreach ($opciones_minutos as $min): 
+                ?>
+                    <option value="<?= $min ?>" <?= $valor_actual === $min ? 'selected' : '' ?>>
+                        <?= $min ?> minutos antes
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="form-group">
             <label for="hora_fin">Hora Fin</label>
             <input type="time" name="hora_fin" id="hora_fin" class="form-control"
                    value="<?= htmlspecialchars($turno['hora_fin'] ?? '') ?>">

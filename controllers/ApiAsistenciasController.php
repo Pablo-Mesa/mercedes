@@ -4,7 +4,6 @@
 class ApiAsistenciasController
 {
     private const MENSAJE_MODULO_DESACTIVADO = 'El Control de Asistencias está desactivado.';
-
     public function index(): void
     {
         header('Content-Type: application/json; charset=utf-8');
@@ -224,6 +223,7 @@ class ApiAsistenciasController
             $turnoModel = new TurnoModel();
             $repository = new AsistenciasRepository();
             $asistenciaModel = new AsistenciaModel();
+            $asistenciasService = new AsistenciasService($repository);
 
             $grupos = $gruposModel->getByRider($riderId);
 
@@ -305,17 +305,25 @@ class ApiAsistenciasController
 
                     $claveTurno = $grupoId . ':' . $turnoId;
 
-                    /*
-                    * 7. OFRECER SALIDAS PENDIENTES.
+                                        /*
+                    * 7. OFRECER SALIDAS PENDIENTES (SOLO JORNADA VIGENTE).
                     *
-                    * No dependen del horario.
-                    * No requieren GPS.
-                    * Pueden pertenecer a jornadas anteriores.
-                    * También se permiten en empresas inactivas.
+                    * Si la entrada es de un día anterior que ya concluyó,
+                    * no se muestra el botón; se cerrará automáticamente al marcar la próxima llegada.
                     */
                     if (!empty($pendientesPorTurno[$claveTurno])) {
+                        $evaluacionVigencia = $asistenciasService->evaluarVentanaTurno($turno, $ahora);
 
                         foreach ($pendientesPorTurno[$claveTurno] as $pendiente) {
+                            $esDeHoy = ($pendiente['fecha'] === $fechaHoy);
+                            $esNocturnoVigente = (
+                                $evaluacionVigencia['dentro_horario']
+                                && $pendiente['fecha'] === $evaluacionVigencia['fecha_jornada']
+                            );
+
+                            if (!$esDeHoy && !$esNocturnoVigente) {
+                                continue;
+                            }
 
                             $turnosDisponibles[] = [
                                 'turno_id' => $turnoId,
@@ -328,61 +336,23 @@ class ApiAsistenciasController
                             ];
                         }
                     }
-
-                    /*
+                                        /*
                     * 8. OFRECER NUEVAS LLEGADAS.
                     *
-                    * Solamente en empresas activas.
+                    * Solamente en empresas y turnos activos dentro de su ventana (con anticipación).
                     */
-                    if (!$empresaActiva) {
+                    if (!$empresaActiva || (int)($turno['is_active'] ?? 1) === 0) {
                         continue;
                     }
 
-                    $horaInicio = $turno['hora_inicio'];
-                    $horaFin = $turno['hora_fin'];
+                    $evaluacion = $asistenciasService->evaluarVentanaTurno($turno, $ahora);
 
-                    $fechaJornada = $fechaHoy;
-                    $dentroHorario = false;
-
-                    if ($horaFin === null) {
-
-                        // Turno sin hora de finalización.
-                        // Misma regla provisional que marcar().
-                        $dentroHorario = (
-                            $horaActual >= $horaInicio
-                        );
-
-                    } elseif ($horaFin > $horaInicio) {
-
-                        // Turno que comienza y termina el mismo día.
-                        $dentroHorario = (
-                            $horaActual >= $horaInicio
-                            && $horaActual <= $horaFin
-                        );
-
-                    } elseif ($horaFin < $horaInicio) {
-
-                        // Turno nocturno que cruza medianoche.
-                        $dentroHorario = (
-                            $horaActual >= $horaInicio
-                            || $horaActual <= $horaFin
-                        );
-
-                        // Después de medianoche corresponde
-                        // a la jornada del día anterior.
-                        if ($horaActual <= $horaFin) {
-                            $fechaJornada = $fechaAyer;
-                        }
-
-                    } else {
-
-                        // Inicio y fin iguales: configuración ambigua.
-                        $dentroHorario = false;
-                    }
-
-                    if (!$dentroHorario) {
+                    if (!$evaluacion['dentro_horario']) {
                         continue;
                     }
+
+                    $fechaJornada = $evaluacion['fecha_jornada'];
+
 
                     // 9. Impedir una segunda llegada en la misma jornada.
                     $claveEntrada = $grupoId
@@ -636,62 +606,31 @@ class ApiAsistenciasController
                     return;
                 }
 
-                // 7.2. Determinar horario y fecha de jornada.
-                $horaActual = $ahora->format('H:i:s');
-
-                $horaInicio = $turno['hora_inicio'];
-                $horaFin = $turno['hora_fin'];
-
-                $fechaJornada = $ahora->format('Y-m-d');
-                $dentroHorario = false;
-
-                if ($horaFin === null) {
-
-                    /*
-                    * Turno sin hora de finalización.
-                    * Regla provisional: permitir llegada desde la
-                    * hora de inicio hasta el final del día.
-                    */
-                    $dentroHorario = ($horaActual >= $horaInicio);
-
-                } elseif ($horaFin > $horaInicio) {
-
-                    // Turno que comienza y termina el mismo día.
-                    $dentroHorario = (
-                        $horaActual >= $horaInicio
-                        && $horaActual <= $horaFin
-                    );
-
-                } elseif ($horaFin < $horaInicio) {
-
-                    // Turno nocturno que cruza medianoche.
-                    $dentroHorario = (
-                        $horaActual >= $horaInicio
-                        || $horaActual <= $horaFin
-                    );
-
-                    // Después de medianoche corresponde a la jornada anterior.
-                    if ($horaActual <= $horaFin) {
-                        $fechaJornada = $ahora
-                            ->modify('-1 day')
-                            ->format('Y-m-d');
-                    }
-
-                } else {
-
-                    // Inicio y fin iguales: configuración ambigua.
-                    $dentroHorario = false;
-                }
-
-                if (!$dentroHorario) {
+                // 7.2. Validar estado del turno, horario (con anticipación) y fecha de jornada.
+                if ((int)($turno['is_active'] ?? 1) === 0) {
                     http_response_code(422);
 
                     echo json_encode([
                         'ok' => false,
-                        'mensaje' => 'El turno no está dentro de su horario de marcación.'
-                    ]);
+                        'mensaje' => 'El turno seleccionado no está activo.'
+                    ], JSON_UNESCAPED_UNICODE);
                     return;
                 }
+
+                $asistenciasService = new AsistenciasService($repository);
+                $evaluacion = $asistenciasService->evaluarVentanaTurno($turno, $ahora);
+
+                if (!$evaluacion['dentro_horario']) {
+                    http_response_code(422);
+
+                    echo json_encode([
+                        'ok' => false,
+                        'mensaje' => $evaluacion['mensaje_error']
+                    ], JSON_UNESCAPED_UNICODE);
+                    return;
+                }
+
+                $fechaJornada = $evaluacion['fecha_jornada'];
 
                 // 7.3. Evitar llegadas duplicadas en la misma jornada.
                 $entradaDuplicada = $repository->existeMarcacionDuplicada(
@@ -901,6 +840,14 @@ class ApiAsistenciasController
             * La fecha corresponde a la jornada.
             * La hora corresponde al momento real de marcación.
             */
+
+            // Si es una nueva llegada, cerrar automáticamente entradas huérfanas de días anteriores
+            if ($accion === 'marcar_llegada') {
+                $asistenciasService->cerrarEntradasPendientesAnteriores(
+                    $riderId,
+                    $fechaJornada
+                );
+            }
 
             $tipo = ($accion === 'marcar_llegada')
                 ? 'entrada'

@@ -104,14 +104,28 @@ class AsistenciasRepository
         return $result ?: null;
     }
 
+    /**
+     * Obtener un turno específico por ID
+     */
+    public function getTurnoById(int $id): ?array
+    {
+        $sql = "SELECT * FROM turnos WHERE id = :id LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $result ?: null;
+    }
+
     public function getTurnosActivos(): array
     {
-        $sql = "SELECT * FROM turnos WHERE 1 = 1";
+        $sql = "SELECT * FROM turnos WHERE is_active = 1";
         $stmt = $this->db->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getAllTurnos(): array {
+    public function getAllTurnos(): array
+    {
         $sql = "SELECT * FROM turnos";
         $stmt = $this->db->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -141,12 +155,6 @@ class AsistenciasRepository
 
     /**
      * Obtener todas las entradas pendientes de salida de un Rider.
-     *
-     * Cada jornada se identifica por:
-     * rider_id + grupo_id + turno_id + fecha.
-     *
-     * Permite varias jornadas abiertas en empresas diferentes
-     * y entradas correspondientes a días anteriores.
      */
     public function getEntradasPendientes(int $riderId): array
     {
@@ -196,7 +204,7 @@ class AsistenciasRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function obtenerLlegadasPosterioresA(int $ultimoId, string $fecha): array
+        public function obtenerLlegadasPosterioresA(int $ultimoId, string $fecha): array
     {
         $sql = "
             SELECT
@@ -215,11 +223,18 @@ class AsistenciasRepository
                 a.observaciones,
                 u.name AS rider_name,
                 u.phone AS rider_contacto,
-                u.foto_perfil
+                u.foto_perfil,
+                g.nombre AS grupo_nombre,
+                g.id_punto_control,
+                pc.titulo AS punto_control_titulo
             FROM asistencias a
             INNER JOIN usuarios u
                 ON a.rider_id = u.id
                 AND u.role_id = 3
+            LEFT JOIN grupos g
+                ON a.grupo_id = g.id_grupo
+            LEFT JOIN punto_control pc
+                ON g.id_punto_control = pc.id
             WHERE a.id > :ultimo_id
             AND DATE(a.fecha) = :fecha
             ORDER BY a.id ASC
@@ -232,6 +247,47 @@ class AsistenciasRepository
         ]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    }    
+    } 
+
+    /**
+     * Obtener entradas pendientes de días anteriores a la fecha indicada.
+     */
+    public function getEntradasPendientesAnteriores(int $riderId, string $fechaActual): array
+    {
+        $sql = "
+            SELECT
+                entrada.id,
+                entrada.rider_id,
+                entrada.grupo_id,
+                entrada.turno_id,
+                entrada.fecha,
+                entrada.hora AS hora_entrada,
+                t.hora_fin
+            FROM asistencias entrada
+            INNER JOIN turnos t
+                ON t.id = entrada.turno_id
+            WHERE entrada.rider_id = :rider_id
+              AND entrada.tipo = 'entrada'
+              AND entrada.fecha < :fecha_actual
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM asistencias salida
+                  WHERE salida.rider_id = entrada.rider_id
+                    AND salida.grupo_id = entrada.grupo_id
+                    AND salida.turno_id = entrada.turno_id
+                    AND salida.fecha = entrada.fecha
+                    AND salida.tipo = 'salida'
+              )
+            ORDER BY entrada.fecha ASC, entrada.hora ASC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':rider_id'     => $riderId,
+            ':fecha_actual' => $fechaActual,
+        ]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
 }

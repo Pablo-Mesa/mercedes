@@ -68,12 +68,19 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.classList.add('fila-nueva');
         tr.innerHTML = `
             <td>${escaparHtml(formatearFecha(a.fecha))}</td>
+            <td>
+                ${escaparHtml(a.punto_control_titulo)}
+                <br>
+                <small>
+                    ${escaparHtml(a.grupo_nombre)}
+                </small>
+            </td>
+            
             <td>${escaparHtml(a.rider_name)}</td>
             <td>
-                ${badgeHtml}
-                <small># ${escaparHtml(a.dispositivo)}</small>
+                ${badgeHtml}#${escaparHtml(a.hora)}
                 <br>
-                ${escaparHtml(a.hora)}
+                <small>${escaparHtml(a.dispositivo)}
             </td>
             <td>${escaparHtml(a.observaciones)}</td>
         `;
