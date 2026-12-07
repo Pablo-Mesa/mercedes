@@ -31,6 +31,11 @@ if (session_status() === PHP_SESSION_NONE) {
                 <?php unset($_SESSION['error']); ?>
             <?php endif; ?>
 
+            <?php if (!empty($_SESSION['success'])): ?>
+                <div class="alert alert-success"><?= htmlspecialchars($_SESSION['success']) ?></div>
+                <?php unset($_SESSION['success']); ?>
+            <?php endif; ?>
+
             <form action="<?= BASE_PATH ?>/login" method="POST" class="login-form" id="loginForm">
                 <?= CsrfProtection::field() ?>
                 <div class="form-group">
@@ -41,6 +46,12 @@ if (session_status() === PHP_SESSION_NONE) {
                 <div class="form-group">
                     <label for="password">Contraseña</label>
                     <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+
+                <div class="form-group" style="text-align: right; margin-top: -6px; margin-bottom: 16px;">
+                    <a href="<?= BASE_PATH ?>/recuperar-password" style="font-size: 0.9rem; text-decoration: none;">
+                        ¿Olvidaste tu contraseña?
+                    </a>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">Ingresar</button>

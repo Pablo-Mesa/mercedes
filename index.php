@@ -70,7 +70,7 @@ require_once __DIR__ . '/helpers/CsrfProtection.php';
 if (!$esApiMovil) {
     CsrfProtection::token();
 
-    $postOnlyRoutes = [
+        $postOnlyRoutes = [
         'logout',
         'usuarios/estado',
         'tarifas/estado',
@@ -87,6 +87,7 @@ if (!$esApiMovil) {
         'turnos/update',
         'turnos/toggleStatus',
         'activar-rider/store',
+        'restablecer-password/store',
     ];
 
     if (in_array($url, $postOnlyRoutes, true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -525,6 +526,28 @@ switch ($url) {
     case 'activar-rider/store':
         $authController = new AuthController();
         $authController->storeActivateRider();
+        break;
+
+    // Solicitar recuperación de contraseña (GET muestra formulario, POST envía enlace)
+    case 'recuperar-password':
+        $authController = new AuthController();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $authController->sendResetLink();
+        } else {
+            $authController->showForgotPassword();
+        }
+        break;
+
+    // Mostrar formulario de nueva contraseña con token (GET)
+    case 'restablecer-password':
+        $authController = new AuthController();
+        $authController->showResetPassword();
+        break;
+
+    // Procesar cambio de contraseña y revocar tokens de la APK (POST)
+    case 'restablecer-password/store':
+        $authController = new AuthController();
+        $authController->storeResetPassword();
         break;
 
     // Enviar enlace de activación a Rider

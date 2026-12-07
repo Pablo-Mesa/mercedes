@@ -390,4 +390,90 @@ class User
         ]);
     }
 
+        /**
+     * Guarda el hash del token de recuperación de contraseña y su fecha de expiración.
+     */
+    public function setPasswordResetToken(int $userId, string $tokenHash, string $expiresAt): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE usuarios
+            SET
+                reset_token_hash = :hash,
+                reset_expires_at = :expires
+            WHERE id = :id AND is_active = 1
+        ");
+
+        return $stmt->execute([
+            ':hash'    => $tokenHash,
+            ':expires' => $expiresAt,
+            ':id'      => $userId,
+        ]);
+    }
+
+    /**
+     * Busca un usuario activo mediante un token de recuperación válido y no expirado.
+     */
+    public function findByValidResetToken(string $tokenHash): array|false
+    {
+        $stmt = $this->db->prepare("
+            SELECT id, name, email, role_id, is_active, activated_at
+            FROM usuarios
+            WHERE reset_token_hash = :hash
+              AND reset_expires_at > NOW()
+              AND is_active = 1
+            LIMIT 1
+        ");
+
+        $stmt->execute([':hash' => $tokenHash]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Restablece la contraseña, invalida el token (single-use), garantiza activación
+     * y revoca todas las sesiones activas en la APK (api_tokens) dentro de una transacción.
+     */
+    public function resetPasswordAndRevokeSessions(int $userId, string $passwordHash): bool
+    {
+        try {
+            $this->db->beginTransaction();
+
+            // 1. Actualizar contraseña, limpiar token de reset y asegurar activación
+            $stmtUser = $this->db->prepare("
+                UPDATE usuarios
+                SET
+                    password = :password,
+                    reset_token_hash = NULL,
+                    reset_expires_at = NULL,
+                    activated_at = COALESCE(activated_at, NOW()),
+                    activation_token_hash = NULL,
+                    activation_expires_at = NULL
+                WHERE id = :id
+            ");
+            $stmtUser->execute([
+                ':password' => $passwordHash,
+                ':id'       => $userId,
+            ]);
+
+            // 2. Revocar todos los tokens activos de Solver Mobile (APK)
+            $stmtTokens = $this->db->prepare("
+                UPDATE api_tokens
+                SET revocado_en = NOW()
+                WHERE usuario_id = :usuario_id
+                  AND revocado_en IS NULL
+            ");
+            $stmtTokens->execute([
+                ':usuario_id' => $userId,
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('[Solver Password Reset] Error al restablecer contraseña: ' . $e->getMessage());
+            return false;
+        }
+    }
+
 }
