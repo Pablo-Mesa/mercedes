@@ -59,21 +59,7 @@ $suma_total_tarifa = 0;
           <span class="btn-text">Ver en tabla</span>
           <span class="btn-icon">📊</span>
         </button>
-      </div>
-      <!-- NUEVO BOTÓN GENERAR PDF -->
-      <?php
-          $queryParams = http_build_query([
-              'fecha'  => $_GET['fecha'] ?? date('Y-m-d'),
-              'turno'  => $_GET['turno'] ?? '',
-              'rider'  => $_GET['rider'] ?? '',
-              'accion' => $_GET['accion'] ?? '',
-          ]);
-      ?>
-      <a href="<?= BASE_PATH ?>/produccion/pdf?<?= $queryParams ?>" 
-        target="_blank" 
-        class="btn btn-danger">
-        📄 Generar PDF
-      </a>
+      </div>      
     </div>
   </form>
 </div>

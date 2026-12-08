@@ -297,38 +297,6 @@ class ProduccionController extends BaseController
         return $data;
     }
 
-    public function exportarPdfDiario(): void
-    {
-        $data = $this->buildIndexData();
-        $pdfService = new PdfService();
-
-        $data['logoBase64'] = $pdfService->convertirImagenABase64('images/icono_solver_nobg.png');
-
-        // Convertimos los íconos de cada grupo a Base64 para que Dompdf los muestre sin problemas
-        foreach ($data['produccionesResumen'] as &$grupo) {
-            if (!empty($grupo['grupo_icono'])) {
-                $grupo['grupo_icono_base64'] = $pdfService->convertirImagenABase64('uploads/grupos/' . $grupo['grupo_icono']);
-            } else {
-                $grupo['grupo_icono_base64'] = '';
-            }
-        }
-        unset($grupo);
-
-        // Usamos orientación 'landscape' (horizontal) para que entren cómodas las columnas de los riders
-        $nombreArchivo = 'detalle_produccion_' . $data['fecha'] . '.pdf';
-
-        $resultado = $pdfService->generarParaNavegador(
-            'pdfs/produccion_diaria',
-            $data,
-            $nombreArchivo,
-            false,
-            'landscape'
-        );
-
-        if (!$resultado['success']) {
-            echo htmlspecialchars($resultado['message']);
-        }
-    }
     private function renderLayout(string $view, array $data): void
     {
         $data['view'] = $view;
