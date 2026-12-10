@@ -98,7 +98,10 @@ class AsistenciaModel
     /**
      * Obtener todas las asistencias por fecha (para admin/operaciones)
      */
-    public function getByDate(string $fecha): array
+        /**
+     * Obtener todas las asistencias por fecha y filtros opcionales (para admin/operaciones)
+     */
+    public function getByDate(string $fecha, ?int $grupoId = null, ?int $turnoId = null): array
     {
         $sql = "
             SELECT 
@@ -108,19 +111,32 @@ class AsistenciaModel
                 u.foto_perfil,
                 g.nombre AS grupo_nombre,
                 g.id_punto_control,
-                pc.titulo AS punto_control_titulo
+                pc.titulo AS punto_control_titulo,
+                t.turno AS turno_nombre
             FROM asistencias a 
             INNER JOIN usuarios u ON a.rider_id = u.id AND u.role_id = 3 
             LEFT JOIN grupos g ON a.grupo_id = g.id_grupo
             LEFT JOIN punto_control pc ON g.id_punto_control = pc.id
-            WHERE a.fecha = :fecha 
-            ORDER BY a.hora ASC    
+            LEFT JOIN turnos t ON a.turno_id = t.id
+            WHERE a.fecha = :fecha
         ";
 
+        $params = [':fecha' => $fecha];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND a.grupo_id = :grupo_id";
+            $params[':grupo_id'] = $grupoId;
+        }
+
+        if ($turnoId !== null && $turnoId > 0) {
+            $sql .= " AND a.turno_id = :turno_id";
+            $params[':turno_id'] = $turnoId;
+        }
+
+        $sql .= " ORDER BY a.hora ASC";
+
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            ':fecha' => $fecha
-        ]);
+        $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

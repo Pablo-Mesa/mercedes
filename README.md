@@ -19,7 +19,7 @@ El sistema mantiene actualizadas sin recargas manuales las vistas de **Dashboard
 El punto de entrada web es `index.php`, que resuelve las rutas y delega en los controladores. El flujo depende del caso de uso: los controladores coordinan la solicitud, invocan servicios cuando existe lógica de negocio compartida y acceden a datos mediante modelos y, en los casos que lo requieren, repositorios. Finalmente, el controlador renderiza una vista o devuelve JSON/SSE.
 
 ```mermaid
-flowchart LR
+graph TD
     subgraph Navegador [Cliente Web]
         UI[Vistas: Dashboard / Producción / Asistencias]
         ES[API EventSource JS]

@@ -2961,6 +2961,74 @@ facturas-table[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 
+/* =========================================================
+   Barra de filtros - Vista Asistencias (Desktop & Móvil)
+   ========================================================= */
+.filter-form {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-form label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.filter-form .form-control {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: #1f2937;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 155px;
+}
+
+/* Flecha limpia y consistente para los select */
+.filter-form select.form-control {
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.filter-form input[type="date"].form-control {
+  cursor: pointer;
+}
+
+.filter-form .form-control:hover {
+  border-color: #9ca3af;
+}
+
+.filter-form .form-control:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Botones alineados a la misma altura que los inputs */
+.filter-form .btn {
+  height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+
 /* Definimos la animación de resaltado */
 @keyframes resaltarFila {
   0% {
@@ -3319,7 +3387,6 @@ facturas-table[type="date"]::-webkit-calendar-picker-indicator {
       font-size: 16px; /* botones más compactos */
       padding: 2px;
     }
-
 
 }
 

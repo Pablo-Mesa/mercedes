@@ -5,9 +5,35 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (!tabla || !tbody) return;
 
+    // Sincronizar opciones de Turno cuando cambia el selector de Empresa (o si es operaciones con grupo fijo)
+    const selectGrupo = document.getElementById('grupo_id');
+    const selectTurno = document.getElementById('turno_id');
+    if (selectTurno) {
+        const filtrarOpcionesTurno = () => {
+            const grupoElegido = selectGrupo ? selectGrupo.value : (tabla.dataset.grupoId || '');
+            Array.from(selectTurno.options).forEach((opt) => {
+                if (!opt.value) return;
+                const optGrupo = opt.dataset.grupoId || '';
+                const visible = !grupoElegido || grupoElegido === '0' || optGrupo === grupoElegido;
+                opt.hidden = !visible;
+                opt.disabled = !visible;
+            });
+
+            const opcionActual = selectTurno.options[selectTurno.selectedIndex];
+            if (opcionActual && opcionActual.disabled) {
+                selectTurno.value = '';
+            }
+        };
+
+        if (selectGrupo) {
+            selectGrupo.addEventListener('change', filtrarOpcionesTurno);
+        }
+        filtrarOpcionesTurno();
+    }
+
     const fechaTabla = tabla.dataset.fecha || '';
 
-     // Obtener fecha de hoy en formato YYYY-MM-DD (hora local)
+    // Obtener fecha de hoy en formato YYYY-MM-DD (hora local)
     const hoyObj = new Date();
     const anio = hoyObj.getFullYear();
     const mes = String(hoyObj.getMonth() + 1).padStart(2, '0');
@@ -19,16 +45,27 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // Prepara el audio con el primer clic/tecla en la pantalla
     NotificadorAudio.inicializar('alerta-audio-bloqueado');
 
-    const ultimoId = tabla.dataset.ultimoId || 0;
-    const fecha = tabla.dataset.fecha || '';
-    const streamUrl = `${tabla.dataset.streamUrl}?ultimo_id=${ultimoId}&fecha=${encodeURIComponent(fecha)}`;
-    
+    const ultimoId = tabla.dataset.ultimoId || '0';
+    const grupoId = tabla.dataset.grupoId || '0';
+    const turnoId = tabla.dataset.turnoId || '0';
+
+    const params = new URLSearchParams({
+        ultimo_id: ultimoId,
+        fecha: fechaTabla,
+    });
+
+    if (grupoId !== '0' && grupoId !== '') {
+        params.append('grupo_id', grupoId);
+    }
+    if (turnoId !== '0' && turnoId !== '') {
+        params.append('turno_id', turnoId);
+    }
+
+    const streamUrl = `${tabla.dataset.streamUrl}?${params.toString()}`;
     const eventSource = new EventSource(streamUrl);
 
-    // Función auxiliar para evitar inyección HTML
     const escaparHtml = (texto) => {
         if (!texto) return '';
         const div = document.createElement('div');
@@ -36,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return div.innerHTML;
     };
 
-    // Convierte 'YYYY-MM-DD' a 'DD-MM-YYYY' igual que date('d-m-Y') en PHP
     const formatearFecha = (fechaIso) => {
         if (!fechaIso) return '';
         const partes = fechaIso.split('-');
@@ -46,16 +82,13 @@ document.addEventListener('DOMContentLoaded', () => {
     eventSource.addEventListener('nueva_llegada', (event) => {
         const a = JSON.parse(event.data);
         
-        // Evitar duplicados
         if (document.getElementById(`asistencia-${a.id}`)) return;
 
-        // Si estaba el mensaje de "No se encontraron asistencias", eliminarlo
         const filaVacia = document.getElementById('fila-sin-asistencias');
         if (filaVacia) {
             filaVacia.remove();
         }
 
-        // Construir el badge idéntico al de PHP
         let badgeHtml = '<span class="badge bg-secondary">N/D</span>';
         if (a.tipo === 'entrada') {
             badgeHtml = '<span class="badge badge-success">Entrada</span>';
@@ -80,13 +113,12 @@ document.addEventListener('DOMContentLoaded', () => {
             <td>
                 ${badgeHtml}#${escaparHtml(a.hora)}
                 <br>
-                <small>${escaparHtml(a.dispositivo)}
+                <small>${escaparHtml(a.dispositivo)}</small>
             </td>
             <td>${escaparHtml(a.observaciones)}</td>
         `;
 
         tbody.prepend(tr);
-        // Disparar el bip justo cuando se actualiza la tabla
         NotificadorAudio.bip();
     });
 

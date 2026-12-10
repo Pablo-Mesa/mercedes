@@ -204,8 +204,12 @@ class AsistenciasRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-        public function obtenerLlegadasPosterioresA(int $ultimoId, string $fecha): array
-    {
+    public function obtenerLlegadasPosterioresA(
+        int $ultimoId,
+        string $fecha,
+        ?int $grupoId = null,
+        ?int $turnoId = null
+    ): array {
         $sql = "
             SELECT
                 a.id,
@@ -237,17 +241,30 @@ class AsistenciasRepository
                 ON g.id_punto_control = pc.id
             WHERE a.id > :ultimo_id
             AND DATE(a.fecha) = :fecha
-            ORDER BY a.id ASC
         ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             ':ultimo_id' => $ultimoId,
             ':fecha'     => $fecha,
-        ]);
+        ];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND a.grupo_id = :grupo_id";
+            $params[':grupo_id'] = $grupoId;
+        }
+
+        if ($turnoId !== null && $turnoId > 0) {
+            $sql .= " AND a.turno_id = :turno_id";
+            $params[':turno_id'] = $turnoId;
+        }
+
+        $sql .= " ORDER BY a.id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    } 
+    }
 
     /**
      * Obtener entradas pendientes de días anteriores a la fecha indicada.

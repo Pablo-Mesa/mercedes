@@ -4,6 +4,7 @@
  */
 require_once __DIR__ . '/BaseController.php';
 require_once __DIR__ . '/../models/AsistenciaModel.php';
+require_once __DIR__ . '/../models/GruposModel.php';
 require_once __DIR__ . '/../app/repositories/AsistenciasRepository.php';
 require_once __DIR__ . '/../app/services/AsistenciaStreamService.php';
 
@@ -11,6 +12,8 @@ class AdminAsistenciasController extends BaseController
 {
     private AsistenciaModel $asistenciaModel;
     private AsistenciaStreamService $asistenciaStreamService;
+    private AsistenciasRepository $asistenciasRepository;
+    private GruposModel $gruposModel;
 
     public function __construct()
     {
@@ -21,10 +24,10 @@ class AdminAsistenciasController extends BaseController
             'El Control de Asistencias está desactivado.'
         );
 
-        // Inicializar modelo y servicio SSE
-        $this->asistenciaModel = new AsistenciaModel();
-        $repository = new AsistenciasRepository();
-        $this->asistenciaStreamService = new AsistenciaStreamService($repository);
+        $this->asistenciaModel         = new AsistenciaModel();
+        $this->gruposModel             = new GruposModel();
+        $this->asistenciasRepository   = new AsistenciasRepository();
+        $this->asistenciaStreamService = new AsistenciaStreamService($this->asistenciasRepository);
     }
 
     /**
@@ -34,19 +37,31 @@ class AdminAsistenciasController extends BaseController
     {
         $fecha = $_GET['fecha'] ?? date('Y-m-d');
 
-        // Consultar todas las asistencias de la fecha
-        $asistencias = $this->asistenciaModel->getByDate($fecha);
+        $esOperaciones = ($_SESSION['user_role'] ?? '') === 'operaciones' && !empty($_SESSION['grupo_id']);
+        $grupoId = $esOperaciones
+            ? (int)$_SESSION['grupo_id']
+            : (isset($_GET['grupo_id']) && $_GET['grupo_id'] !== '' ? (int)$_GET['grupo_id'] : null);
 
-        // Calcular el ID más alto para que SSE escuche solo los nuevos registros
-        $ultimoIdInicial = !empty($asistencias) 
-            ? max(array_column($asistencias, 'id')) 
+        $turnoId = isset($_GET['turno_id']) && $_GET['turno_id'] !== '' ? (int)$_GET['turno_id'] : null;
+
+        $asistencias = $this->asistenciaModel->getByDate($fecha, $grupoId, $turnoId);
+
+        $ultimoIdInicial = !empty($asistencias)
+            ? max(array_column($asistencias, 'id'))
             : 0;
 
-        // Renderizar vista admin
+        $grupos = $this->gruposModel->getAll();
+        $turnos = $this->asistenciasRepository->getAllTurnos();
+
         $this->renderLayout('asistencias/index', [
-            'fecha' => $fecha,
-            'asistencias' => $asistencias,
-            'ultimoIdInicial' => $ultimoIdInicial
+            'fecha'           => $fecha,
+            'grupoId'         => $grupoId,
+            'turnoId'         => $turnoId,
+            'grupos'          => $grupos,
+            'turnos'          => $turnos,
+            'esOperaciones'   => $esOperaciones,
+            'asistencias'     => $asistencias,
+            'ultimoIdInicial' => $ultimoIdInicial,
         ]);
     }
 
@@ -55,7 +70,13 @@ class AdminAsistenciasController extends BaseController
      */
     public function stream(): void
     {
-        // Liberar el archivo de sesión para no congelar el resto de la web
+        $esOperaciones = ($_SESSION['user_role'] ?? '') === 'operaciones' && !empty($_SESSION['grupo_id']);
+        $grupoId = $esOperaciones
+            ? (int)$_SESSION['grupo_id']
+            : (isset($_GET['grupo_id']) && $_GET['grupo_id'] !== '' ? (int)$_GET['grupo_id'] : null);
+
+        $turnoId = isset($_GET['turno_id']) && $_GET['turno_id'] !== '' ? (int)$_GET['turno_id'] : null;
+
         session_write_close();
 
         while (ob_get_level() > 0) {
@@ -69,13 +90,13 @@ class AdminAsistenciasController extends BaseController
 
         set_time_limit(0);
 
-        $ultimoId = isset($_SERVER['HTTP_LAST_EVENT_ID']) 
-            ? (int)$_SERVER['HTTP_LAST_EVENT_ID'] 
+        $ultimoId = isset($_SERVER['HTTP_LAST_EVENT_ID'])
+            ? (int)$_SERVER['HTTP_LAST_EVENT_ID']
             : (int)($_GET['ultimo_id'] ?? 0);
 
         $fecha = $_GET['fecha'] ?? date('Y-m-d');
 
-        $this->asistenciaStreamService->escucharNuevasLlegadas($ultimoId, $fecha);
+        $this->asistenciaStreamService->escucharNuevasLlegadas($ultimoId, $fecha, $grupoId, $turnoId);
 
         exit;
     }

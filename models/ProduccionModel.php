@@ -773,7 +773,13 @@ class ProduccionModel {
                     g.icono AS grupo_icono,
                     tu.turno AS turno,
                     a.nombre AS accion,
-                    t.costo AS tarifa_detalle
+                    t.costo AS tarifa_detalle,
+                    p.id_accion,
+                    p.total_factura,
+                    p.vuelto,
+                    p.rendicion,
+                    a.codigo AS accion_codigo,
+                    a.requiere_factura
                 FROM produccion p
                 JOIN usuarios r ON p.id_rider = r.id AND r.role_id = 3
                 JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
