@@ -2,7 +2,7 @@
 /**
  * views/riders/form.php
  * Formulario para crear y editar Riders (usuarios con role_id = 3).
- * Variables disponibles: $rider (null si es creación), $formAction, $grupos, $gruposAsignados
+ * Variables disponibles: $rider (null si es creación), $formAction, $gruposPorPunto, $gruposAsignados
  */
 $isEdit = !empty($rider);
 ?>
@@ -65,16 +65,41 @@ $isEdit = !empty($rider);
                  class="img-preview">
         </div>
 
-        <!-- grupos -->
-        <div class="form-group">
-            <label>Asignar a grupos:</label><br>
-            <?php foreach ($grupos as $grupo): ?>
-                <label>
-                    <input type="checkbox" name="grupos[]" value="<?= $grupo['id_grupo'] ?>"
-                        <?= in_array($grupo['id_grupo'], $gruposAsignados ?? []) ? 'checked' : '' ?>>
-                    <?= htmlspecialchars($grupo['nombre']) ?>
-                </label><br>
-            <?php endforeach; ?>
+        <!-- grupos agrupados por punto de control -->
+        <div class="form-group" style="grid-column: 1 / -1;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">
+                Asignar a grupos / empresas disponibles:
+            </label>
+
+            <?php if (empty($gruposPorPunto)): ?>
+                <div class="alert alert-warning">
+                    No hay grupos o empresas activas disponibles en este momento.
+                </div>
+            <?php else: ?>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; max-height: 320px; overflow-y: auto; padding: 4px;">
+                    <?php foreach ($gruposPorPunto as $punto): ?>
+                        <div style="border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; background: #f9fafb;">
+                            <div style="font-weight: 600; font-size: 0.95rem; color: #1f2937; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; margin-bottom: 10px;">
+                                <?= htmlspecialchars($punto['punto_titulo']) ?>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                <?php foreach ($punto['grupos'] as $grupo): ?>
+                                    <?php $grupoId = (int)$grupo['id_grupo']; ?>
+                                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-weight: 400; color: #111827;">
+                                        <input type="checkbox"
+                                               name="grupos[]"
+                                               value="<?= $grupoId ?>"
+                                               style="width: 16px; height: 16px; cursor: pointer;"
+                                               <?= in_array($grupoId, $gruposAsignados ?? [], true) ? 'checked' : '' ?>>
+                                        <span><?= htmlspecialchars($grupo['nombre']) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
 
         <!-- estado -->

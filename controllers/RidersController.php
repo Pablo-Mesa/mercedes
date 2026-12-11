@@ -33,7 +33,7 @@ class RidersController extends BaseController {
     public function create(): void {
         $rider = null;
         $formAction = BASE_PATH . '/riders/crear';
-        $grupos = (new GruposModel())->getAll();
+        $gruposPorPunto = (new GruposModel())->getActivosAgrupadosPorPunto();
         $gruposAsignados = [];
         $view = 'riders/form';
         require __DIR__ . '/../views/layouts/main.php';
@@ -49,8 +49,8 @@ class RidersController extends BaseController {
             exit;
         }
         $formAction = BASE_PATH . '/riders/editar?id=' . $id;
-        $grupos = (new GruposModel())->getAll();
-        $gruposAsignados = $this->userModel->getGroupsByRider($id);
+        $gruposPorPunto = (new GruposModel())->getActivosAgrupadosPorPunto();
+        $gruposAsignados = array_map('intval', $this->userModel->getGroupsByRider($id));
         $view = 'riders/form';
         require __DIR__ . '/../views/layouts/main.php';
     }
@@ -61,9 +61,8 @@ class RidersController extends BaseController {
             $data = $this->procesarDatos();
             $rider = $this->userModel->insertRider($data);
 
-            if (!empty($_POST['grupos'])) {
-                $this->userModel->assignRiderToGroups($rider['id'], $_POST['grupos']);
-            }
+            $gruposSeleccionados = is_array($_POST['grupos'] ?? null) ? $_POST['grupos'] : [];
+            $this->userModel->assignRiderToGroups($rider['id'], $gruposSeleccionados);
 
             $_SESSION['success'] = 'Rider creado correctamente.';
             $this->redirect(BASE_PATH . '/riders');
@@ -89,9 +88,10 @@ class RidersController extends BaseController {
         }
 
         $this->userModel->updateRider($id, $data);
-        if (!empty($_POST['grupos'])) {
-            $this->userModel->assignRiderToGroups($id, $_POST['grupos']);
-        }
+
+        $gruposSeleccionados = is_array($_POST['grupos'] ?? null) ? $_POST['grupos'] : [];
+        $this->userModel->assignRiderToGroups($id, $gruposSeleccionados);
+
         $_SESSION['success'] = 'Rider actualizado correctamente.';
         header('Location: ' . BASE_PATH . '/riders');
         exit;
@@ -189,6 +189,37 @@ class RidersController extends BaseController {
 
         header('Location: ' . $whatsappUrl);
         exit;
+    }
+
+    /**
+     * Devuelve los grupos activos (activo = 1) agrupados por Punto de Control.
+     */
+    public function getActivosAgrupadosPorPunto(): array
+    {
+        $sql = "SELECT g.id_grupo, g.nombre, g.icono, g.id_punto_control, p.titulo AS punto_titulo
+                FROM grupos g
+                INNER JOIN punto_control p ON g.id_punto_control = p.id
+                WHERE g.activo = 1
+                ORDER BY p.titulo ASC, g.nombre ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $agrupados = [];
+        foreach ($filas as $fila) {
+            $puntoId = (int)$fila['id_punto_control'];
+            if (!isset($agrupados[$puntoId])) {
+                $agrupados[$puntoId] = [
+                    'id_punto_control' => $puntoId,
+                    'punto_titulo'     => $fila['punto_titulo'],
+                    'grupos'           => [],
+                ];
+            }
+            $agrupados[$puntoId]['grupos'][] = $fila;
+        }
+
+        return array_values($agrupados);
     }
 
 }

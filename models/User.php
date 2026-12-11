@@ -159,20 +159,37 @@ class User
         return $stmt->execute(['id' => $id]);
     }
 
-    // 🔑 Asignar Rider a grupos
+    // 🔑 Asignar Rider a grupos (transaccional y sanitizado)
     public function assignRiderToGroups(int $riderId, array $groupIds): void
     {
-        $stmt = $this->db->prepare("DELETE FROM rider_grupo WHERE rider_id = ?");
-        $stmt->execute([$riderId]);
+        // Filtrar y sanitizar solo IDs enteros positivos únicos
+        $idsLimpios = array_values(array_unique(array_filter(
+            array_map(static fn($id) => filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]), $groupIds),
+            static fn($id) => $id !== false && $id !== null
+        )));
 
-        $sql = "INSERT INTO rider_grupo (rider_id, grupo_id) VALUES (:rider_id, :grupo_id)";
-        $stmt = $this->db->prepare($sql);
+        try {
+            $this->db->beginTransaction();
 
-        foreach ($groupIds as $groupId) {
-            $stmt->execute([
-                ':rider_id' => $riderId,
-                ':grupo_id' => $groupId
-            ]);
+            $stmtDelete = $this->db->prepare("DELETE FROM rider_grupo WHERE rider_id = :rider_id");
+            $stmtDelete->execute([':rider_id' => $riderId]);
+
+            if (!empty($idsLimpios)) {
+                $stmtInsert = $this->db->prepare("INSERT INTO rider_grupo (rider_id, grupo_id) VALUES (:rider_id, :grupo_id)");
+                foreach ($idsLimpios as $groupId) {
+                    $stmtInsert->execute([
+                        ':rider_id' => $riderId,
+                        ':grupo_id' => (int)$groupId,
+                    ]);
+                }
+            }
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
     }
 

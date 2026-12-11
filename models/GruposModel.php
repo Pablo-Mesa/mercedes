@@ -106,4 +106,35 @@ class GruposModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Devuelve los grupos activos (activo = 1) agrupados por Punto de Control.
+     */
+    public function getActivosAgrupadosPorPunto(): array
+    {
+        $sql = "SELECT g.id_grupo, g.nombre, g.icono, g.id_punto_control, p.titulo AS punto_titulo
+                FROM grupos g
+                INNER JOIN punto_control p ON g.id_punto_control = p.id
+                WHERE g.activo = 1
+                ORDER BY p.titulo ASC, g.nombre ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $agrupados = [];
+        foreach ($filas as $fila) {
+            $puntoId = (int)$fila['id_punto_control'];
+            if (!isset($agrupados[$puntoId])) {
+                $agrupados[$puntoId] = [
+                    'id_punto_control' => $puntoId,
+                    'punto_titulo'     => $fila['punto_titulo'],
+                    'grupos'           => [],
+                ];
+            }
+            $agrupados[$puntoId]['grupos'][] = $fila;
+        }
+
+        return array_values($agrupados);
+    }
+
 }
