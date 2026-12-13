@@ -122,6 +122,7 @@ require_once __DIR__ . '/controllers/AdminAsistenciasController.php';
 require_once __DIR__ . '/controllers/InvitadosController.php';
 require_once __DIR__ . '/controllers/HerramientasController.php';
 require_once __DIR__ . '/controllers/AboutdevController.php';
+require_once __DIR__ . '/controllers/ResumenSemanalController.php';
 
 require_once __DIR__ . '/controllers/ApiAuthController.php';
 require_once __DIR__ . '/controllers/ApiProduccionController.php';
@@ -366,6 +367,20 @@ switch ($url) {
         $produccionController = new ProduccionController();
         $produccionController->delete();
         break;
+
+    // =====================================
+    // RESUMEN SEMANAL (SOLO ADMIN)
+    // =====================================
+    case 'resumen-semanal/empresas':
+        $resumenSemanalController = new ResumenSemanalController();
+        $resumenSemanalController->empresas();
+        break;
+
+    case 'resumen-semanal/riders':
+        $resumenSemanalController = new ResumenSemanalController();
+        $resumenSemanalController->riders();
+        break;
+   
     
     case 'punto-control':
         $configController = new ConfiguracionesController();

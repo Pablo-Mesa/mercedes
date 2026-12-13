@@ -1,0 +1,171 @@
+<?php
+
+require_once __DIR__ . '/../../models/ProduccionModel.php';
+
+class ResumenSemanalService
+{
+    public const PORCENTAJE_COMISION = 0.20;
+
+    private ProduccionModel $produccionModel;
+
+    public function __construct(ProduccionModel $produccionModel)
+    {
+        $this->produccionModel = $produccionModel;
+    }
+
+    /**
+     * Resuelve el rango exacto de Lunes a Domingo a partir de una semana ISO (YYYY-Www)
+     * o una fecha (YYYY-MM-DD). Si no se envía nada, toma la semana actual.
+     */
+    public function resolverRangoSemana(?string $semanaIso = null, ?string $fechaReferencia = null): array
+    {
+        $zonaHoraria = new DateTimeZone('America/Asuncion');
+        $lunes = null;
+
+        if ($semanaIso !== null && preg_match('/^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/', trim($semanaIso), $m)) {
+            $anio = (int) $m[1];
+            $semana = (int) $m[2];
+            $lunes = (new DateTimeImmutable('now', $zonaHoraria))->setISODate($anio, $semana, 1);
+        } elseif ($fechaReferencia !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($fechaReferencia))) {
+            $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', trim($fechaReferencia), $zonaHoraria);
+            if ($fecha !== false && $fecha->format('Y-m-d') === trim($fechaReferencia)) {
+                $lunes = $fecha->modify('monday this week');
+            }
+        }
+
+        if ($lunes === null) {
+            $hoy = new DateTimeImmutable('now', $zonaHoraria);
+            $lunes = $hoy->modify('monday this week');
+        }
+
+        $domingo = $lunes->modify('+6 days');
+
+        return [
+            'semana_iso'     => $lunes->format('o-\WW'),
+            'fecha_inicio'   => $lunes->format('Y-m-d'),
+            'fecha_fin'      => $domingo->format('Y-m-d'),
+            'inicio_legible' => $lunes->format('d/m/Y'),
+            'fin_legible'    => $domingo->format('d/m/Y'),
+            'semana_anterior'=> $lunes->modify('-7 days')->format('o-\WW'),
+            'semana_siguiente'=> $lunes->modify('+7 days')->format('o-\WW'),
+        ];
+    }
+
+    /**
+     * Postura 1: Resumen semanal de facturación por Grupo/Empresa.
+     */
+    public function obtenerResumenEmpresas(string $fechaInicio, string $fechaFin, ?int $grupoId = null): array
+    {
+        $filas = $this->produccionModel->getResumenSemanalPorGrupo($fechaInicio, $fechaFin, $grupoId);
+
+        $totales = [
+            'empresas'  => count($filas),
+            'servicios' => 0,
+            'lunes'     => 0,
+            'martes'    => 0,
+            'miercoles' => 0,
+            'jueves'    => 0,
+            'viernes'   => 0,
+            'sabado'    => 0,
+            'domingo'   => 0,
+            'monto'     => 0.0,
+        ];
+
+        foreach ($filas as &$fila) {
+            $fila['id_grupo']        = (int) $fila['id_grupo'];
+            $fila['riders_activos']  = (int) $fila['riders_activos'];
+            $fila['total_servicios'] = (int) $fila['total_servicios'];
+            $fila['lunes']           = (int) $fila['lunes'];
+            $fila['martes']          = (int) $fila['martes'];
+            $fila['miercoles']       = (int) $fila['miercoles'];
+            $fila['jueves']          = (int) $fila['jueves'];
+            $fila['viernes']         = (int) $fila['viernes'];
+            $fila['sabado']          = (int) $fila['sabado'];
+            $fila['domingo']         = (int) $fila['domingo'];
+            $fila['total_abonar']    = (float) $fila['total_abonar'];
+
+            $totales['servicios'] += $fila['total_servicios'];
+            $totales['lunes']     += $fila['lunes'];
+            $totales['martes']    += $fila['martes'];
+            $totales['miercoles'] += $fila['miercoles'];
+            $totales['jueves']    += $fila['jueves'];
+            $totales['viernes']   += $fila['viernes'];
+            $totales['sabado']    += $fila['sabado'];
+            $totales['domingo']   += $fila['domingo'];
+            $totales['monto']     += $fila['total_abonar'];
+        }
+        unset($fila);
+
+        return [
+            'empresas' => $filas,
+            'totales'  => $totales,
+        ];
+    }
+
+    /**
+     * Postura 2: Liquidación semanal a Riders desglosada por Grupo/Empresa (-20%).
+     */
+    public function obtenerLiquidacionRiders(string $fechaInicio, string $fechaFin, ?int $grupoId = null): array
+    {
+        $filas = $this->produccionModel->getResumenSemanalPorRider($fechaInicio, $fechaFin, $grupoId);
+
+        $riders = [];
+        $totales = [
+            'riders'          => 0,
+            'servicios'       => 0,
+            'total_bruto'     => 0.0,
+            'total_descuento' => 0.0,
+            'total_neto'      => 0.0,
+        ];
+
+        foreach ($filas as $fila) {
+            $riderId = (int) $fila['rider_id'];
+
+            if (!isset($riders[$riderId])) {
+                $riders[$riderId] = [
+                    'rider_id'        => $riderId,
+                    'rider_nombre'    => $fila['rider_nombre'],
+                    'rider_foto'      => $fila['rider_foto'],
+                    'empresas'        => [],
+                    'total_servicios' => 0,
+                    'total_bruto'     => 0.0,
+                    'total_descuento' => 0.0,
+                    'total_neto'      => 0.0,
+                ];
+            }
+
+            $servicios = (int) $fila['total_servicios'];
+            $bruto     = (float) $fila['total_bruto'];
+            $descuento = round($bruto * self::PORCENTAJE_COMISION, 0);
+            $neto      = $bruto - $descuento;
+
+            $riders[$riderId]['empresas'][] = [
+                'id_grupo'     => (int) $fila['id_grupo'],
+                'grupo_nombre' => $fila['grupo_nombre'],
+                'grupo_icono'  => $fila['grupo_icono'],
+                'servicios'    => $servicios,
+                'bruto'        => $bruto,
+                'descuento'    => $descuento,
+                'neto'         => $neto,
+            ];
+
+            $riders[$riderId]['total_servicios'] += $servicios;
+            $riders[$riderId]['total_bruto']     += $bruto;
+            $riders[$riderId]['total_descuento'] += $descuento;
+            $riders[$riderId]['total_neto']      += $neto;
+
+            $totales['servicios']       += $servicios;
+            $totales['total_bruto']     += $bruto;
+            $totales['total_descuento'] += $descuento;
+            $totales['total_neto']      += $neto;
+        }
+
+        $totales['riders'] = count($riders);
+
+        return [
+            'riders'              => array_values($riders),
+            'totales'             => $totales,
+            'porcentaje_comision' => (int) (self::PORCENTAJE_COMISION * 100),
+        ];
+    }
+}

@@ -1024,4 +1024,92 @@ class ProduccionModel {
         return ((int) ($row['total'] ?? 0)) . ':' . ((int) ($row['rendidos'] ?? 0));
     }
 
+        /**
+     * Resumen semanal agrupado por Empresa/Grupo (Postura 1: Facturación a empresas).
+     */
+    public function getResumenSemanalPorGrupo(
+        string $fechaInicio,
+        string $fechaFin,
+        ?int $grupoId = null
+    ): array {
+        $sql = "SELECT 
+                    g.id_grupo,
+                    g.nombre AS grupo_nombre,
+                    COALESCE(NULLIF(g.icono, ''), 'default.png') AS grupo_icono,
+                    COUNT(DISTINCT p.id_rider) AS riders_activos,
+                    COUNT(p.id) AS total_servicios,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 0 THEN 1 ELSE 0 END) AS lunes,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 1 THEN 1 ELSE 0 END) AS martes,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 2 THEN 1 ELSE 0 END) AS miercoles,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 3 THEN 1 ELSE 0 END) AS jueves,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 4 THEN 1 ELSE 0 END) AS viernes,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 5 THEN 1 ELSE 0 END) AS sabado,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 6 THEN 1 ELSE 0 END) AS domingo,
+                    COALESCE(SUM(t.costo), 0) AS total_abonar
+                FROM produccion p
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                WHERE DATE(p.fecha_creacion) BETWEEN :fecha_inicio AND :fecha_fin";
+
+        $params = [
+            'fecha_inicio' => $fechaInicio,
+            'fecha_fin'    => $fechaFin,
+        ];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $sql .= " GROUP BY g.id_grupo, g.nombre, g.icono
+                  ORDER BY g.nombre ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Resumen semanal agrupado por Rider y Empresa/Grupo (Postura 2: Pago a deliverys).
+     */
+    public function getResumenSemanalPorRider(
+        string $fechaInicio,
+        string $fechaFin,
+        ?int $grupoId = null
+    ): array {
+        $sql = "SELECT 
+                    r.id AS rider_id,
+                    r.name AS rider_nombre,
+                    COALESCE(NULLIF(r.foto_perfil, ''), 'default.png') AS rider_foto,
+                    g.id_grupo,
+                    g.nombre AS grupo_nombre,
+                    COALESCE(NULLIF(g.icono, ''), 'default.png') AS grupo_icono,
+                    COUNT(p.id) AS total_servicios,
+                    COALESCE(SUM(t.costo), 0) AS total_bruto
+                FROM produccion p
+                INNER JOIN usuarios r ON p.id_rider = r.id AND r.role_id = 3
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                WHERE DATE(p.fecha_creacion) BETWEEN :fecha_inicio AND :fecha_fin";
+
+        $params = [
+            'fecha_inicio' => $fechaInicio,
+            'fecha_fin'    => $fechaFin,
+        ];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $sql .= " GROUP BY r.id, r.name, r.foto_perfil, g.id_grupo, g.nombre, g.icono
+                  ORDER BY r.name ASC, g.nombre ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }

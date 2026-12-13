@@ -1,0 +1,135 @@
+/* =========================================================
+   RESUMEN SEMANAL (Empresas & Liquidación Riders)
+   ========================================================= */
+.rs-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 16px;
+}
+
+.rs-period {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.rs-nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rs-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+}
+
+.rs-kpi-grid .stat-card {
+    padding: 14px 16px;
+    gap: 12px;
+    min-width: 0;
+}
+
+.rs-kpi-grid .stat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+}
+
+.rs-kpi-grid .stat-value {
+    font-size: 16.5px;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.rs-kpi-grid .stat-label {
+    font-size: 12px;
+}
+
+.rs-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.rs-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.rs-table thead th {
+    background: var(--color-sidebar);
+    color: #ffffff;
+    padding: 11px 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rs-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+}
+
+.rs-table tbody tr:hover {
+    background-color: #f5f8ff;
+}
+
+.rs-table tfoot td {
+    background: #eef1fa;
+    font-weight: 800;
+    padding: 12px;
+    border-top: 2px solid var(--color-primary);
+    color: var(--color-text);
+}
+
+.rs-text-left { text-align: left !important; }
+.rs-text-center { text-align: center !important; }
+.rs-text-right { text-align: right !important; white-space: nowrap; }
+
+.rs-rider-cell {
+    background: #f8faff;
+    font-weight: 700;
+    border-right: 1px solid var(--color-border);
+    vertical-align: top !important;
+}
+
+.rs-subtotal-row td {
+    background: #f1f4fc !important;
+    font-weight: 700;
+    border-bottom: 2px solid #d5ddf2;
+}
+
+.rs-monto-ok {
+    color: var(--color-success);
+    font-weight: 800;
+}
+
+.rs-monto-desc {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+.rs-avatar-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@media (max-width: 640px) {
+    .rs-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}

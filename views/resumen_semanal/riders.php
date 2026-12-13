@@ -1,0 +1,167 @@
+<link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css">
+
+<div class="rs-header">
+    <div>
+        <p class="rs-period">
+            Período semanal: <strong>Lunes <?= htmlspecialchars($rango['inicio_legible']) ?></strong> al
+            <strong>Domingo <?= htmlspecialchars($rango['fin_legible']) ?></strong>
+            &bull; Retención aplicada: <span class="badge badge-danger"><?= (int) $porcentajeComision ?>%</span>
+        </p>
+    </div>
+
+    <div class="rs-nav-actions">
+        <a href="<?= BASE_PATH ?>/resumen-semanal/riders?semana=<?= urlencode($rango['semana_anterior']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+           class="btn btn-outline btn-small">
+            ← Semana Anterior
+        </a>
+        <a href="<?= BASE_PATH ?>/resumen-semanal/riders?semana=<?= urlencode($rango['semana_siguiente']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+           class="btn btn-outline btn-small">
+            Semana Siguiente →
+        </a>
+        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?semana=<?= urlencode($rango['semana_iso']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+           class="btn btn-primary btn-small">
+            🏢 Ver Resumen Empresas
+        </a>
+    </div>
+</div>
+
+<!-- Panel de Filtros -->
+<div class="panel mb-2">
+    <form method="GET" action="<?= BASE_PATH ?>/resumen-semanal/riders" class="filter-form">
+        <label for="semana">Semana:</label>
+        <input type="week"
+               id="semana"
+               name="semana"
+               class="form-control"
+               value="<?= htmlspecialchars($rango['semana_iso']) ?>">
+
+        <label for="grupo">Empresa:</label>
+        <select id="grupo" name="grupo" class="form-control">
+            <option value="">Todas las empresas</option>
+            <?php foreach ($grupos as $g): ?>
+                <option value="<?= (int) $g['id_grupo'] ?>"
+                    <?= ($grupoId === (int) $g['id_grupo']) ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($g['nombre']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
+        <a href="<?= BASE_PATH ?>/resumen-semanal/riders" class="btn btn-outline">Semana Actual</a>
+    </form>
+</div>
+
+<!-- Tarjetas KPI -->
+<div class="rs-kpi-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🛵</div>
+        <div class="stat-info">
+            <span class="stat-value"><?= (int) $totales['riders'] ?> riders &bull; <?= number_format($totales['servicios'], 0, ',', '.') ?> envíos</span>
+            <span class="stat-label">Actividad Semanal</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+            <span class="stat-value">Gs. <?= number_format($totales['total_bruto'], 0, ',', '.') ?></span>
+            <span class="stat-label">Producción Bruta (100%)</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📉</div>
+        <div class="stat-info">
+            <span class="stat-value rs-monto-desc">- Gs. <?= number_format($totales['total_descuento'], 0, ',', '.') ?></span>
+            <span class="stat-label">Retención (<?= (int) $porcentajeComision ?>%)</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">💵</div>
+        <div class="stat-info">
+            <span class="stat-value rs-monto-ok">Gs. <?= number_format($totales['total_neto'], 0, ',', '.') ?></span>
+            <span class="stat-label">Neto a Pagar (<?= 100 - (int) $porcentajeComision ?>%)</span>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla Detallada por Rider y Empresa -->
+<div class="panel">
+    <h3>Detalle de Liquidación por Rider y Empresa</h3>
+    <div class="rs-table-wrap">
+        <table class="rs-table">
+            <thead>
+                <tr>
+                    <th class="rs-text-left">Rider</th>
+                    <th class="rs-text-left">Empresa / Grupo</th>
+                    <th class="rs-text-center">Servicios</th>
+                    <th class="rs-text-right">Bruto (100%)</th>
+                    <th class="rs-text-right">Retención (<?= (int) $porcentajeComision ?>%)</th>
+                    <th class="rs-text-right">Neto a Pagar (<?= 100 - (int) $porcentajeComision ?>%)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($riders)): ?>
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            No se registraron entregas para liquidar en la semana seleccionada.
+                        </td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($riders as $rider): ?>
+                        <?php $cantidadEmpresas = count($rider['empresas']); ?>
+                        <?php foreach ($rider['empresas'] as $idx => $emp): ?>
+                            <tr>
+                                <?php if ($idx === 0): ?>
+                                    <td rowspan="<?= $cantidadEmpresas + ($cantidadEmpresas > 1 ? 1 : 0) ?>"
+                                        class="rs-text-left rs-rider-cell">
+                                        <div class="rs-avatar-row">
+                                            <img src="<?= BASE_PATH ?>/public/uploads/riders/<?= htmlspecialchars($rider['rider_foto']) ?>"
+                                                 alt="<?= htmlspecialchars($rider['rider_nombre']) ?>"
+                                                 class="avatar-sm">
+                                            <span><?= htmlspecialchars($rider['rider_nombre']) ?></span>
+                                        </div>
+                                    </td>
+                                <?php endif; ?>
+
+                                <td class="rs-text-left">
+                                    <div class="col-empresa">
+                                        <img src="<?= BASE_PATH ?>/public/uploads/grupos/<?= htmlspecialchars($emp['grupo_icono']) ?>"
+                                             alt="<?= htmlspecialchars($emp['grupo_nombre']) ?>">
+                                        <span><?= htmlspecialchars($emp['grupo_nombre']) ?></span>
+                                    </div>
+                                </td>
+                                <td class="rs-text-center"><?= number_format($emp['servicios'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right">Gs. <?= number_format($emp['bruto'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($emp['descuento'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($emp['neto'], 0, ',', '.') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+
+                        <?php if ($cantidadEmpresas > 1): ?>
+                            <tr class="rs-subtotal-row">
+                                <td class="rs-text-right">SUBTOTAL <?= htmlspecialchars(strtoupper($rider['rider_nombre'])) ?></td>
+                                <td class="rs-text-center"><?= number_format($rider['total_servicios'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right">Gs. <?= number_format($rider['total_bruto'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($rider['total_descuento'], 0, ',', '.') ?></td>
+                                <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($rider['total_neto'], 0, ',', '.') ?></td>
+                            </tr>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+            <?php if (!empty($riders)): ?>
+                <tfoot>
+                    <tr>
+                        <td colspan="2" class="rs-text-left">TOTAL GENERAL LIQUIDACIÓN SEMANAL</td>
+                        <td class="rs-text-center"><?= number_format($totales['servicios'], 0, ',', '.') ?></td>
+                        <td class="rs-text-right">Gs. <?= number_format($totales['total_bruto'], 0, ',', '.') ?></td>
+                        <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($totales['total_descuento'], 0, ',', '.') ?></td>
+                        <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($totales['total_neto'], 0, ',', '.') ?></td>
+                    </tr>
+                </tfoot>
+            <?php endif; ?>
+        </table>
+    </div>
+</div>

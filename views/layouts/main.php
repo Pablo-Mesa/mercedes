@@ -83,7 +83,27 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             <span class="img-nav-icon" >
                                 <?= render_icon('produccion', 'nav-icon') ?>
                             </span> PRODUCCIÓN
-                        </a>                        
+                        </a>
+
+                        <!-- Cuaderno: solo admin -->
+                        <?php if ($esAdmin): ?>    
+
+                            <a href="<?= BASE_PATH ?>/resumen-semanal/empresas ?>"
+                                class="nav-item <?= ($view === 'empresas') ? 'active' : '' ?>">
+                                <span class="img-nav-icon" >
+                                    <?= render_icon('empresas', 'nav-icon') ?>
+                                </span> RESUMEN EMPRESA
+                            </a>
+
+                            <a href="<?= BASE_PATH ?>/resumen-semanal/riders ?>"
+                                class="nav-item <?= ($view === 'riders') ? 'active' : '' ?>">
+                                <span class="img-nav-icon" >
+                                    <?= render_icon('riders', 'nav-icon') ?>
+                                </span> LIQUIDACION RIDERS
+                            </a>
+
+                        <?php endif; ?>
+
                     <?php endif; ?>
 
                     <!-- Llegadas: Control de Asistencias para admin + operaciones -->
@@ -231,6 +251,11 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             'produccion/cards' => '<span class="img-nav-icon">' . render_icon('produccion', 'nav-icon') . '</span> Gestión de produccion',
                             'produccion/board_populating_machine' => 'Máquina Pobladora',
                             'configuraciones/puntodecontrol' => '<span class="img-nav-icon">' . render_icon('puntodecontrol', 'nav-icon') . '</span> Punto de control',
+                            
+                            'resumen_semanal/empresas' => '<span class="img-nav-icon">' . render_icon('resumen_semanal', 'nav-icon') . '</span> Resumen semanal por empresa',
+                            'resumen_semanal/riders' => '<span class="img-nav-icon">' . render_icon('totales', 'nav-icon') . '</span> Liquidación Semanal a Riders',
+
+
                             'grupos/index' => '<span class="img-nav-icon">' . render_icon('empresas', 'nav-icon') . '</span> Gestión de empresas',
                             'grupos/form' => '<span class="img-nav-icon">' . render_icon('empresas', 'nav-icon') . '</span> Gestión de empresas',
                             'grupos/tarifas' => '<span class="img-nav-icon">' . render_icon('empresas', 'nav-icon') . '</span> Gestión tarifas y empresas', 
