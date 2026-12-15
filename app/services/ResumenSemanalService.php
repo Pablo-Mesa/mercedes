@@ -104,11 +104,40 @@ class ResumenSemanalService
     }
 
     /**
-     * Postura 2: Liquidación semanal a Riders desglosada por Grupo/Empresa (-20%).
+     * Postura 2: Liquidación semanal a Riders desglosada por Grupo/Empresa y por día (-20%).
      */
     public function obtenerLiquidacionRiders(string $fechaInicio, string $fechaFin, ?int $grupoId = null): array
     {
         $filas = $this->produccionModel->getResumenSemanalPorRider($fechaInicio, $fechaFin, $grupoId);
+
+        $zonaHoraria = new DateTimeZone('America/Asuncion');
+        $lunesBase   = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaInicio, $zonaHoraria);
+
+        $mapaDias = [
+            ['clave' => 'lun', 'nombre' => 'Lunes',     'offset' => 0],
+            ['clave' => 'mar', 'nombre' => 'Martes',    'offset' => 1],
+            ['clave' => 'mie', 'nombre' => 'Miércoles', 'offset' => 2],
+            ['clave' => 'jue', 'nombre' => 'Jueves',    'offset' => 3],
+            ['clave' => 'vie', 'nombre' => 'Viernes',   'offset' => 4],
+            ['clave' => 'sab', 'nombre' => 'Sábado',    'offset' => 5],
+            ['clave' => 'dom', 'nombre' => 'Domingo',   'offset' => 6],
+        ];
+
+        $crearDiasVacios = static function () use ($mapaDias, $lunesBase): array {
+            $dias = [];
+            foreach ($mapaDias as $d) {
+                $fechaDia = $lunesBase ? $lunesBase->modify('+' . $d['offset'] . ' days')->format('d/m') : '';
+                $dias[$d['clave']] = [
+                    'dia'       => $d['nombre'],
+                    'fecha'     => $fechaDia,
+                    'servicios' => 0,
+                    'bruto'     => 0.0,
+                    'descuento' => 0.0,
+                    'neto'      => 0.0,
+                ];
+            }
+            return $dias;
+        };
 
         $riders = [];
         $totales = [
@@ -128,6 +157,7 @@ class ResumenSemanalService
                     'rider_nombre'    => $fila['rider_nombre'],
                     'rider_foto'      => $fila['rider_foto'],
                     'empresas'        => [],
+                    'dias_totales'    => $crearDiasVacios(),
                     'total_servicios' => 0,
                     'total_bruto'     => 0.0,
                     'total_descuento' => 0.0,
@@ -140,6 +170,25 @@ class ResumenSemanalService
             $descuento = round($bruto * self::PORCENTAJE_COMISION, 0);
             $neto      = $bruto - $descuento;
 
+            $diasEmpresa = $crearDiasVacios();
+            foreach ($mapaDias as $d) {
+                $c        = $d['clave'];
+                $dServ    = (int) ($fila[$c . '_serv'] ?? 0);
+                $dBruto   = (float) ($fila[$c . '_bruto'] ?? 0);
+                $dDesc    = round($dBruto * self::PORCENTAJE_COMISION, 0);
+                $dNeto    = $dBruto - $dDesc;
+
+                $diasEmpresa[$c]['servicios'] = $dServ;
+                $diasEmpresa[$c]['bruto']     = $dBruto;
+                $diasEmpresa[$c]['descuento'] = $dDesc;
+                $diasEmpresa[$c]['neto']      = $dNeto;
+
+                $riders[$riderId]['dias_totales'][$c]['servicios'] += $dServ;
+                $riders[$riderId]['dias_totales'][$c]['bruto']     += $dBruto;
+                $riders[$riderId]['dias_totales'][$c]['descuento'] += $dDesc;
+                $riders[$riderId]['dias_totales'][$c]['neto']      += $dNeto;
+            }
+
             $riders[$riderId]['empresas'][] = [
                 'id_grupo'     => (int) $fila['id_grupo'],
                 'grupo_nombre' => $fila['grupo_nombre'],
@@ -148,6 +197,7 @@ class ResumenSemanalService
                 'bruto'        => $bruto,
                 'descuento'    => $descuento,
                 'neto'         => $neto,
+                'dias'         => array_values($diasEmpresa),
             ];
 
             $riders[$riderId]['total_servicios'] += $servicios;
@@ -161,6 +211,11 @@ class ResumenSemanalService
             $totales['total_neto']      += $neto;
         }
 
+        foreach ($riders as &$r) {
+            $r['dias_totales'] = array_values($r['dias_totales']);
+        }
+        unset($r);
+
         $totales['riders'] = count($riders);
 
         return [
@@ -169,4 +224,5 @@ class ResumenSemanalService
             'porcentaje_comision' => (int) (self::PORCENTAJE_COMISION * 100),
         ];
     }
+
 }

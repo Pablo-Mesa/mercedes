@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css?v=2">
+<link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css?v=3">
 
 <div class="rs-header">
     <div>
@@ -27,7 +27,10 @@
 
 <!-- Panel de Filtros -->
 <div class="panel mb-2">
-    <form method="GET" action="<?= BASE_PATH ?>/resumen-semanal/riders" class="filter-form">
+    <form method="GET"
+          action="<?= BASE_PATH ?>/resumen-semanal/riders"
+          class="filter-form"
+          onsubmit="if(!this.grupo.value){this.grupo.disabled=true;}">
         <label for="semana">Semana:</label>
         <input type="week"
                id="semana"
@@ -85,7 +88,6 @@
         </div>
     </div>
 </div>
-
 <!-- Tabla Detallada por Rider y Empresa -->
 <div class="panel">
     <h3>Detalle de Liquidación por Rider y Empresa</h3>
@@ -99,12 +101,13 @@
                     <th class="rs-text-right">Bruto (100%)</th>
                     <th class="rs-text-right">Retención (<?= (int) $porcentajeComision ?>%)</th>
                     <th class="rs-text-right">Neto a Pagar (<?= 100 - (int) $porcentajeComision ?>%)</th>
+                    <th class="rs-text-center">Detalle Diario</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($riders)): ?>
                     <tr>
-                        <td colspan="6" class="empty-state">
+                        <td colspan="7" class="empty-state">
                             No se registraron entregas para liquidar en la semana seleccionada.
                         </td>
                     </tr>
@@ -112,6 +115,23 @@
                     <?php foreach ($riders as $rider): ?>
                         <?php $cantidadEmpresas = count($rider['empresas']); ?>
                         <?php foreach ($rider['empresas'] as $idx => $emp): ?>
+                            <?php
+                                $payloadEmpresa = htmlspecialchars(
+                                    json_encode([
+                                        'rider'   => $rider['rider_nombre'],
+                                        'empresa' => $emp['grupo_nombre'],
+                                        'dias'    => $emp['dias'],
+                                        'totales' => [
+                                            'servicios' => $emp['servicios'],
+                                            'bruto'     => $emp['bruto'],
+                                            'descuento' => $emp['descuento'],
+                                            'neto'      => $emp['neto'],
+                                        ],
+                                    ], JSON_UNESCAPED_UNICODE),
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                );
+                            ?>
                             <tr>
                                 <?php if ($idx === 0): ?>
                                     <td rowspan="<?= $cantidadEmpresas + ($cantidadEmpresas > 1 ? 1 : 0) ?>"
@@ -136,16 +156,47 @@
                                 <td class="rs-text-right">Gs. <?= number_format($emp['bruto'], 0, ',', '.') ?></td>
                                 <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($emp['descuento'], 0, ',', '.') ?></td>
                                 <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($emp['neto'], 0, ',', '.') ?></td>
+                                <td class="rs-text-center">
+                                    <button type="button"
+                                            class="btn btn-outline btn-small js-btn-detalle-diario"
+                                            data-detalle="<?= $payloadEmpresa ?>">
+                                        📅 Lun–Dom
+                                    </button>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
 
                         <?php if ($cantidadEmpresas > 1): ?>
+                            <?php
+                                $payloadConsolidado = htmlspecialchars(
+                                    json_encode([
+                                        'rider'   => $rider['rider_nombre'],
+                                        'empresa' => 'Consolidado (Todas las empresas)',
+                                        'dias'    => $rider['dias_totales'],
+                                        'totales' => [
+                                            'servicios' => $rider['total_servicios'],
+                                            'bruto'     => $rider['total_bruto'],
+                                            'descuento' => $rider['total_descuento'],
+                                            'neto'      => $rider['total_neto'],
+                                        ],
+                                    ], JSON_UNESCAPED_UNICODE),
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                );
+                            ?>
                             <tr class="rs-subtotal-row">
                                 <td class="rs-text-right">SUBTOTAL <?= htmlspecialchars(strtoupper($rider['rider_nombre'])) ?></td>
                                 <td class="rs-text-center"><?= number_format($rider['total_servicios'], 0, ',', '.') ?></td>
                                 <td class="rs-text-right">Gs. <?= number_format($rider['total_bruto'], 0, ',', '.') ?></td>
                                 <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($rider['total_descuento'], 0, ',', '.') ?></td>
                                 <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($rider['total_neto'], 0, ',', '.') ?></td>
+                                <td class="rs-text-center">
+                                    <button type="button"
+                                            class="btn btn-primary btn-small js-btn-detalle-diario"
+                                            data-detalle="<?= $payloadConsolidado ?>">
+                                        📊 Consolidado
+                                    </button>
+                                </td>
                             </tr>
                         <?php endif; ?>
                     <?php endforeach; ?>
@@ -159,9 +210,46 @@
                         <td class="rs-text-right">Gs. <?= number_format($totales['total_bruto'], 0, ',', '.') ?></td>
                         <td class="rs-text-right rs-monto-desc">- Gs. <?= number_format($totales['total_descuento'], 0, ',', '.') ?></td>
                         <td class="rs-text-right rs-monto-ok">Gs. <?= number_format($totales['total_neto'], 0, ',', '.') ?></td>
+                        <td></td>
                     </tr>
                 </tfoot>
             <?php endif; ?>
         </table>
     </div>
 </div>
+
+<!-- Modal de Producción Diaria (Lun-Dom) -->
+<div id="modalDetalleDiarioRider"
+     class="modal"
+     data-rango-semana="<?= htmlspecialchars($rango['inicio_legible'] . ' al ' . $rango['fin_legible']) ?>">
+    <div class="modal-content" style="max-width: 780px; width: 95%;">
+        <div class="modal-header">
+            <div>
+                <h3 id="modalDetalleTitulo" class="modal-title" style="border:none; padding:0;">
+                    📅 Producción Diaria (Lun–Dom)
+                </h3>
+            </div>
+            <span id="cerrarModalDetalleDiario" class="cerrar">&times;</span>
+        </div>
+
+        <p id="modalDetalleSubtitulo" class="rs-period" style="margin-bottom: 12px;"></p>
+
+        <div class="rs-table-wrap">
+            <table class="rs-table" style="min-width: 560px; margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th class="rs-text-left">Día</th>
+                        <th class="rs-text-center">Fecha</th>
+                        <th class="rs-text-center">Servicios</th>
+                        <th class="rs-text-right">Bruto (100%)</th>
+                        <th class="rs-text-right">Retención (<?= (int) $porcentajeComision ?>%)</th>
+                        <th class="rs-text-right">Neto (<?= 100 - (int) $porcentajeComision ?>%)</th>
+                    </tr>
+                </thead>
+                <tbody id="modalDetalleBody"></tbody>
+                <tfoot id="modalDetalleFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+

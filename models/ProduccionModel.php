@@ -1024,7 +1024,7 @@ class ProduccionModel {
         return ((int) ($row['total'] ?? 0)) . ':' . ((int) ($row['rendidos'] ?? 0));
     }
 
-        /**
+    /**
      * Resumen semanal agrupado por Empresa/Grupo (Postura 1: Facturación a empresas).
      */
     public function getResumenSemanalPorGrupo(
@@ -1071,7 +1071,7 @@ class ProduccionModel {
     }
 
     /**
-     * Resumen semanal agrupado por Rider y Empresa/Grupo (Postura 2: Pago a deliverys).
+     * Resumen semanal agrupado por Rider y Empresa/Grupo con desglose diario Lun-Dom.
      */
     public function getResumenSemanalPorRider(
         string $fechaInicio,
@@ -1086,7 +1086,21 @@ class ProduccionModel {
                     g.nombre AS grupo_nombre,
                     COALESCE(NULLIF(g.icono, ''), 'default.png') AS grupo_icono,
                     COUNT(p.id) AS total_servicios,
-                    COALESCE(SUM(t.costo), 0) AS total_bruto
+                    COALESCE(SUM(t.costo), 0) AS total_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 0 THEN 1 ELSE 0 END) AS lun_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 0 THEN t.costo ELSE 0 END), 0) AS lun_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 1 THEN 1 ELSE 0 END) AS mar_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 1 THEN t.costo ELSE 0 END), 0) AS mar_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 2 THEN 1 ELSE 0 END) AS mie_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 2 THEN t.costo ELSE 0 END), 0) AS mie_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 3 THEN 1 ELSE 0 END) AS jue_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 3 THEN t.costo ELSE 0 END), 0) AS jue_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 4 THEN 1 ELSE 0 END) AS vie_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 4 THEN t.costo ELSE 0 END), 0) AS vie_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 5 THEN 1 ELSE 0 END) AS sab_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 5 THEN t.costo ELSE 0 END), 0) AS sab_bruto,
+                    SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 6 THEN 1 ELSE 0 END) AS dom_serv,
+                    COALESCE(SUM(CASE WHEN WEEKDAY(p.fecha_creacion) = 6 THEN t.costo ELSE 0 END), 0) AS dom_bruto
                 FROM produccion p
                 INNER JOIN usuarios r ON p.id_rider = r.id AND r.role_id = 3
                 INNER JOIN grupos g ON p.id_grupo = g.id_grupo
