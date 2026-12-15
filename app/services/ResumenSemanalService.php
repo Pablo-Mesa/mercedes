@@ -126,10 +126,11 @@ class ResumenSemanalService
         $crearDiasVacios = static function () use ($mapaDias, $lunesBase): array {
             $dias = [];
             foreach ($mapaDias as $d) {
-                $fechaDia = $lunesBase ? $lunesBase->modify('+' . $d['offset'] . ' days')->format('d/m') : '';
+                $dtDia = $lunesBase ? $lunesBase->modify('+' . $d['offset'] . ' days') : null;
                 $dias[$d['clave']] = [
                     'dia'       => $d['nombre'],
-                    'fecha'     => $fechaDia,
+                    'fecha'     => $dtDia ? $dtDia->format('d/m') : '',
+                    'fecha_iso' => $dtDia ? $dtDia->format('Y-m-d') : '',
                     'servicios' => 0,
                     'bruto'     => 0.0,
                     'descuento' => 0.0,
@@ -222,6 +223,56 @@ class ResumenSemanalService
             'riders'              => array_values($riders),
             'totales'             => $totales,
             'porcentaje_comision' => (int) (self::PORCENTAJE_COMISION * 100),
+        ];
+    }
+
+    /**
+     * Nivel 2: Detalle puntual de los servicios realizados por un rider en un día específico.
+     */
+    public function obtenerDetalleServiciosDia(int $riderId, string $fecha, ?int $grupoId = null): array
+    {
+        $filas = $this->produccionModel->getDetalleServiciosRiderPorFecha($riderId, $fecha, $grupoId);
+
+        $servicios = [];
+        $totales = [
+            'cantidad'  => 0,
+            'factura'   => 0.0,
+            'bruto'     => 0.0,
+            'descuento' => 0.0,
+            'neto'      => 0.0,
+        ];
+
+        foreach ($filas as $f) {
+            $bruto     = (float) $f['tarifa_bruta'];
+            $descuento = round($bruto * self::PORCENTAJE_COMISION, 0);
+            $neto      = $bruto - $descuento;
+            $factura   = (float) $f['total_factura'];
+
+            $servicios[] = [
+                'id'            => (int) $f['id'],
+                'hora'          => $f['hora'],
+                'grupo_nombre'  => $f['grupo_nombre'],
+                'turno_nombre'  => $f['turno_nombre'],
+                'accion_codigo' => $f['accion_codigo'],
+                'accion_nombre' => $f['accion_nombre'],
+                'total_factura' => $factura,
+                'vuelto'        => (float) $f['vuelto'],
+                'rendicion'     => (int) $f['rendicion'],
+                'bruto'         => $bruto,
+                'descuento'     => $descuento,
+                'neto'          => $neto,
+            ];
+
+            $totales['cantidad']++;
+            $totales['factura']   += $factura;
+            $totales['bruto']     += $bruto;
+            $totales['descuento'] += $descuento;
+            $totales['neto']      += $neto;
+        }
+
+        return [
+            'servicios' => $servicios,
+            'totales'   => $totales,
         ];
     }
 

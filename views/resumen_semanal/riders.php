@@ -118,10 +118,12 @@
                             <?php
                                 $payloadEmpresa = htmlspecialchars(
                                     json_encode([
-                                        'rider'   => $rider['rider_nombre'],
-                                        'empresa' => $emp['grupo_nombre'],
-                                        'dias'    => $emp['dias'],
-                                        'totales' => [
+                                        'rider_id' => (int) $rider['rider_id'],
+                                        'grupo_id' => (int) $emp['id_grupo'],
+                                        'rider'    => $rider['rider_nombre'],
+                                        'empresa'  => $emp['grupo_nombre'],
+                                        'dias'     => $emp['dias'],
+                                        'totales'  => [
                                             'servicios' => $emp['servicios'],
                                             'bruto'     => $emp['bruto'],
                                             'descuento' => $emp['descuento'],
@@ -170,10 +172,12 @@
                             <?php
                                 $payloadConsolidado = htmlspecialchars(
                                     json_encode([
-                                        'rider'   => $rider['rider_nombre'],
-                                        'empresa' => 'Consolidado (Todas las empresas)',
-                                        'dias'    => $rider['dias_totales'],
-                                        'totales' => [
+                                        'rider_id' => (int) $rider['rider_id'],
+                                        'grupo_id' => (int) ($grupoId ?? 0),
+                                        'rider'    => $rider['rider_nombre'],
+                                        'empresa'  => 'Consolidado (Todas las empresas)',
+                                        'dias'     => $rider['dias_totales'],
+                                        'totales'  => [
                                             'servicios' => $rider['total_servicios'],
                                             'bruto'     => $rider['total_bruto'],
                                             'descuento' => $rider['total_descuento'],
@@ -218,13 +222,16 @@
     </div>
 </div>
 
-<!-- Modal de Producción Diaria (Lun-Dom) -->
+<!-- Modal de Producción Diaria (2 Niveles: Lun-Dom -> Lista puntual del día) -->
 <div id="modalDetalleDiarioRider"
      class="modal"
      data-rango-semana="<?= htmlspecialchars($rango['inicio_legible'] . ' al ' . $rango['fin_legible']) ?>">
-    <div class="modal-content" style="max-width: 780px; width: 95%;">
+    <div class="modal-content" style="max-width: 860px; width: 96%;">
         <div class="modal-header">
-            <div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button type="button" id="btnVolverResumenDias" class="btn btn-outline btn-small hidden">
+                    ← Volver a Lun–Dom
+                </button>
                 <h3 id="modalDetalleTitulo" class="modal-title" style="border:none; padding:0;">
                     📅 Producción Diaria (Lun–Dom)
                 </h3>
@@ -234,8 +241,9 @@
 
         <p id="modalDetalleSubtitulo" class="rs-period" style="margin-bottom: 12px;"></p>
 
-        <div class="rs-table-wrap">
-            <table class="rs-table" style="min-width: 560px; margin-top: 0;">
+        <!-- NIVEL 1: Resumen Lunes a Domingo -->
+        <div id="vistaNivel1Dias" class="rs-table-wrap">
+            <table class="rs-table" style="min-width: 600px; margin-top: 0;">
                 <thead>
                     <tr>
                         <th class="rs-text-left">Día</th>
@@ -244,12 +252,32 @@
                         <th class="rs-text-right">Bruto (100%)</th>
                         <th class="rs-text-right">Retención (<?= (int) $porcentajeComision ?>%)</th>
                         <th class="rs-text-right">Neto (<?= 100 - (int) $porcentajeComision ?>%)</th>
+                        <th class="rs-text-center">Acción</th>
                     </tr>
                 </thead>
                 <tbody id="modalDetalleBody"></tbody>
                 <tfoot id="modalDetalleFoot"></tfoot>
             </table>
         </div>
+
+        <!-- NIVEL 2: Detalle puntual de los servicios de un día -->
+        <div id="vistaNivel2Servicios" class="rs-table-wrap hidden">
+            <table class="rs-table" style="min-width: 680px; margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th class="rs-text-center">#</th>
+                        <th class="rs-text-center">Hora</th>
+                        <th class="rs-text-left">Empresa / Turno</th>
+                        <th class="rs-text-center">Acción</th>
+                        <th class="rs-text-right">Factura</th>
+                        <th class="rs-text-center">Rendición</th>
+                        <th class="rs-text-right">Bruto</th>
+                        <th class="rs-text-right">Neto (<?= 100 - (int) $porcentajeComision ?>%)</th>
+                    </tr>
+                </thead>
+                <tbody id="modalServiciosDiaBody"></tbody>
+                <tfoot id="modalServiciosDiaFoot"></tfoot>
+            </table>
+        </div>
     </div>
 </div>
-

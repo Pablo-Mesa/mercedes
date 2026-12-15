@@ -78,9 +78,36 @@ class ResumenSemanalController extends BaseController
         ]);
     }
 
+    /**
+     * Endpoint JSON: Lista puntual de servicios de un rider en una fecha (Nivel 2 del modal).
+     */
+    public function detalleDia(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $riderId = isset($_GET['rider_id']) ? (int) $_GET['rider_id'] : 0;
+        $fecha   = isset($_GET['fecha']) ? trim((string) $_GET['fecha']) : '';
+        $grupoId = isset($_GET['grupo_id']) && $_GET['grupo_id'] !== '' ? (int) $_GET['grupo_id'] : null;
+
+        if ($riderId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'message' => 'Parámetros inválidos.']);
+            return;
+        }
+
+        $detalle = $this->resumenService->obtenerDetalleServiciosDia($riderId, $fecha, $grupoId);
+
+        echo json_encode([
+            'ok'        => true,
+            'servicios' => $detalle['servicios'],
+            'totales'   => $detalle['totales'],
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
     private function renderLayout(string $view, array $data): void
     {
         $data['view'] = $view;
         require __DIR__ . '/../views/layouts/main.php';
     }
+
 }

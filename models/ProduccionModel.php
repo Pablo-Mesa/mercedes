@@ -1126,4 +1126,50 @@ class ProduccionModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Obtiene el listado individual de servicios de un rider en una fecha específica
+     * (opcionalmente filtrado por grupo/empresa).
+     */
+    public function getDetalleServiciosRiderPorFecha(
+        int $riderId,
+        string $fecha,
+        ?int $grupoId = null
+    ): array {
+        $sql = "SELECT 
+                    p.id,
+                    TIME_FORMAT(p.fecha_creacion, '%H:%i') AS hora,
+                    g.nombre AS grupo_nombre,
+                    COALESCE(tu.turno, 'Sin turno') AS turno_nombre,
+                    a.codigo AS accion_codigo,
+                    a.nombre AS accion_nombre,
+                    COALESCE(p.total_factura, 0) AS total_factura,
+                    COALESCE(p.vuelto, 0) AS vuelto,
+                    CASE WHEN a.codigo = 'entrega' THEN 1 ELSE COALESCE(p.rendicion, 0) END AS rendicion,
+                    COALESCE(t.costo, 0) AS tarifa_bruta
+                FROM produccion p
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
+                INNER JOIN acciones_rider a ON p.id_accion = a.id_accion
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                LEFT JOIN turnos tu ON p.id_turno = tu.id
+                WHERE p.id_rider = :rider_id
+                  AND DATE(p.fecha_creacion) = :fecha";
+
+        $params = [
+            'rider_id' => $riderId,
+            'fecha'    => $fecha,
+        ];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $sql .= " ORDER BY p.fecha_creacion ASC, p.id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }

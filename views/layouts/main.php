@@ -327,7 +327,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
             <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js"></script>
         <?php endif; ?>
         <?php if ($view === 'resumen_semanal/riders'): ?>
-            <script src="<?= BASE_PATH ?>/public/js/resumen_semanal_riders.js?v=1"></script>
+            <script src="<?= BASE_PATH ?>/public/js/resumen_semanal_riders.js?v=2"></script>
         <?php endif; ?>
     </body>
 </html>

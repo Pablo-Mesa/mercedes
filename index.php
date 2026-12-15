@@ -381,7 +381,11 @@ switch ($url) {
         $resumenSemanalController->riders();
         break;
    
-    
+    case 'resumen-semanal/detalle-dia':
+        $resumenSemanalController = new ResumenSemanalController();
+        $resumenSemanalController->detalleDia();
+        break;
+
     case 'punto-control':
         $configController = new ConfiguracionesController();
         $configController->puntodecontrol();
