@@ -79,31 +79,26 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                     <?php if ($cuadernoActivo && $adminOrOperaciones): ?>
                         <?php $hoy = date('Y-m-d'); ?>
                         <a href="<?= BASE_PATH ?>/produccion?fecha=<?= $hoy ?>"
-                            class="nav-item <?= ($view === 'produccion') ? 'active' : '' ?>">
-                            <span class="img-nav-icon" >
+                            class="nav-item <?= ($view === 'produccion' || $view === 'produccion/cards' || $view === 'produccion/index') ? 'active' : '' ?>">
+                            <span class="img-nav-icon">
                                 <?= render_icon('produccion', 'nav-icon') ?>
                             </span> PRODUCCIÓN
+                        </a>                        
+                    <?php endif; ?>
+
+                    <?php if ($cuadernoActivo && $esAdmin): ?>
+                        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas"
+                            class="nav-item <?= ($view === 'resumen_semanal/empresas') ? 'active' : '' ?>">
+                            <span class="img-nav-icon">
+                                <?= render_icon('empresas', 'nav-icon') ?>
+                            </span> RESUMEN EMPRESAS
                         </a>
-
-                        <!-- Cuaderno: solo admin -->
-                        <?php if ($esAdmin): ?>    
-
-                            <a href="<?= BASE_PATH ?>/resumen-semanal/empresas ?>"
-                                class="nav-item <?= ($view === 'empresas') ? 'active' : '' ?>">
-                                <span class="img-nav-icon" >
-                                    <?= render_icon('empresas', 'nav-icon') ?>
-                                </span> RESUMEN EMPRESA
-                            </a>
-
-                            <a href="<?= BASE_PATH ?>/resumen-semanal/riders ?>"
-                                class="nav-item <?= ($view === 'riders') ? 'active' : '' ?>">
-                                <span class="img-nav-icon" >
-                                    <?= render_icon('riders', 'nav-icon') ?>
-                                </span> LIQUIDACION RIDERS
-                            </a>
-
-                        <?php endif; ?>
-
+                        <a href="<?= BASE_PATH ?>/resumen-semanal/riders"
+                            class="nav-item <?= ($view === 'resumen_semanal/riders') ? 'active' : '' ?>">
+                            <span class="img-nav-icon">
+                                <?= render_icon('totales', 'nav-icon') ?>
+                            </span> LIQUIDACIÓN RIDERS
+                        </a>
                     <?php endif; ?>
 
                     <!-- Llegadas: Control de Asistencias para admin + operaciones -->

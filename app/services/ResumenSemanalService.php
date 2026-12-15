@@ -41,14 +41,15 @@ class ResumenSemanalService
         $domingo = $lunes->modify('+6 days');
 
         return [
-            'semana_iso'     => $lunes->format('o-\WW'),
-            'fecha_inicio'   => $lunes->format('Y-m-d'),
-            'fecha_fin'      => $domingo->format('Y-m-d'),
-            'inicio_legible' => $lunes->format('d/m/Y'),
-            'fin_legible'    => $domingo->format('d/m/Y'),
-            'semana_anterior'=> $lunes->modify('-7 days')->format('o-\WW'),
-            'semana_siguiente'=> $lunes->modify('+7 days')->format('o-\WW'),
+            'semana_iso'       => $lunes->format('o-\WW'),
+            'fecha_inicio'     => $lunes->format('Y-m-d'),
+            'fecha_fin'        => $domingo->format('Y-m-d'),
+            'inicio_legible'   => $lunes->format('d/m/Y'),
+            'fin_legible'      => $domingo->format('d/m/Y'),
+            'semana_anterior'  => $lunes->modify('-7 days')->format('Y-m-d'),
+            'semana_siguiente' => $lunes->modify('+7 days')->format('Y-m-d'),
         ];
+
     }
 
     /**

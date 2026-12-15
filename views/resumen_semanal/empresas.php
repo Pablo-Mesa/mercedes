@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css">
+<link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css?v=2">
 
 <div class="rs-header">
     <div>
@@ -9,15 +9,15 @@
     </div>
 
     <div class="rs-nav-actions">
-        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?semana=<?= urlencode($rango['semana_anterior']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_anterior']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
            class="btn btn-outline btn-small">
             ← Semana Anterior
         </a>
-        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?semana=<?= urlencode($rango['semana_siguiente']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_siguiente']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
            class="btn btn-outline btn-small">
             Semana Siguiente →
         </a>
-        <a href="<?= BASE_PATH ?>/resumen-semanal/riders?semana=<?= urlencode($rango['semana_iso']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+        <a href="<?= BASE_PATH ?>/resumen-semanal/riders?fecha=<?= urlencode($rango['fecha_inicio']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
            class="btn btn-primary btn-small">
             🛵 Ver Liquidación Riders
         </a>
@@ -26,7 +26,11 @@
 
 <!-- Panel de Filtros -->
 <div class="panel mb-2">
-    <form method="GET" action="<?= BASE_PATH ?>/resumen-semanal/empresas" class="filter-form">
+    <form method="GET"
+      action="<?= BASE_PATH ?>/resumen-semanal/empresas"
+      class="filter-form"
+      onsubmit="if(!this.grupo.value){this.grupo.disabled=true;}">
+    
         <label for="semana">Semana:</label>
         <input type="week"
                id="semana"
