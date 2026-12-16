@@ -1,329 +1,124 @@
 # Solver App
 
-Solver App es una aplicación web para la gestión operativa de riders, grupos, turnos, tarifas, producción y asistencias. Ofrece una interfaz web administrativa y operativa, además de una API móvil para la APK.
+Solver App es una aplicación web para la gestión de producción de riders, empresas, tarifas, turnos y asistencias. Incluye una interfaz web por roles y una API HTTP/JSON para la aplicación móvil Solver Mobile.
 
-El sistema mantiene actualizadas sin recargas manuales las vistas de **Dashboard**, **Producción** y **Asistencias** mediante Server-Sent Events (SSE) y la API `EventSource` del navegador. Hay flujos SSE adicionales para producción de riders e invitados.
+## Stack y arquitectura
 
-> **Estado declarado:** En Producción / Endurecido (Hardened). Esta descripción documenta controles presentes en el código; cada despliegue debe verificar también su configuración de Apache, HTTPS, PHP y base de datos.
+- **Backend:** PHP nativo 8.0 o posterior, organizado principalmente con controladores y modelos, con servicios y repositorios en los casos que los requieren.
+- **Persistencia:** MySQL mediante PDO. La compatibilidad con MariaDB depende de la versión y del esquema utilizado.
+- **Zona horaria:** `America/Asuncion`.
+- **Frontend:** HTML, CSS y JavaScript; los scripts de `public/js/` gestionan interacciones, solicitudes asíncronas y clientes SSE.
+- **Actualizaciones en tiempo real:** Server-Sent Events (SSE) para los flujos que exponen streams.
+- **Reportes:** generación de documentos PDF mediante Dompdf, con un servicio y una tarea operativa ejecutable por CLI.
 
-## Arquitectura y tecnologías
-
-- **Backend:** PHP 8.0 o posterior, MySQL y PDO.
-- **Frontend:** HTML5, CSS3 y JavaScript vanilla.
-- **Tiempo real:** Server-Sent Events (SSE).
-- **Entorno local:** WAMP.
-- **Producción:** Hosting tradicional con Apache y HTTPS.
-
-### Capas
-
-El punto de entrada web es `index.php`, que resuelve las rutas y delega en los controladores. El flujo depende del caso de uso: los controladores coordinan la solicitud, invocan servicios cuando existe lógica de negocio compartida y acceden a datos mediante modelos y, en los casos que lo requieren, repositorios. Finalmente, el controlador renderiza una vista o devuelve JSON/SSE.
+`index.php` actúa como Front Controller y resuelve las rutas web, los endpoints de la API y los streams. No todos los casos de uso atraviesan las mismas capas: algunos controladores usan servicios y repositorios, mientras que otros interactúan directamente con modelos. Según el caso, la respuesta es una vista HTML, JSON o un stream SSE.
 
 ```mermaid
-graph TD
-    subgraph Navegador [Cliente Web]
-        UI[Vistas: Dashboard / Producción / Asistencias]
-        ES[API EventSource JS]
-    end
-
-    subgraph Servidor [Backend PHP]
-        SSE[Helper SSE / Stream]
-        DB[(MySQL)]
-    end
-
-    ES <-->|Conexión persistente HTTP| SSE
-    SSE -->|Consulta cambios| DB
-    SSE -.->|Envía eventos en tiempo real| ES
-    ES -->|Actualiza DOM sin recargar| UI
+flowchart TD
+    Browser[Navegador o cliente móvil] -->|Solicitud HTTP| Front[index.php<br/>Front Controller]
+    Front --> Controllers[Controladores web y API]
+    Controllers -->|Cuando aplica| Services[Servicios]
+    Controllers -->|Acceso directo en algunos casos| Models[Modelos]
+    Services --> Models
+    Services --> Repositories[Repositorios<br/>cuando aplica]
+    Models --> DB[(MySQL)]
+    Repositories --> DB
+    Controllers -->|HTML| Views[Vistas]
+    Views --> Browser
+    Controllers -->|JSON o SSE| Browser
+    Browser -->|EventSource| Streams[Endpoints SSE]
+    Streams --> Services
 ```
 
-No todos los módulos atraviesan cada capa: algunas operaciones existentes usan modelos directamente desde el controlador. Los endpoints de la APK se enrutan hacia controladores API y no dependen de la sesión web.
+### Estructura principal
 
-### Acceso web y API móvil
-
-- **Web:** autenticación mediante sesión PHP. El Front Controller habilita modo estricto y cookies únicamente, con `HttpOnly` y `SameSite=Lax`; el atributo `Secure` se activa cuando la solicitud usa HTTPS. La sesión se regenera al iniciar sesión.
-- **API para APK:** autenticación stateless con tokens enviados como `Authorization: Bearer <token>`. Los tokens se almacenan como hashes en la base de datos. Las rutas `api/*` quedan fuera del middleware CSRF web.
-
-## Estructura principal
-
-Mapa resumido del flujo activo; se omiten instaladores y archivos históricos.
+Árbol resumido de las capas de aplicación:
 
 ```text
 .
 ├── app/
-│   ├── repositories/       # Acceso especializado a datos
-│   └── services/           # Casos de uso, asistencia, correo y PDF
-├── cli/                    # Tareas operativas ejecutables por CLI
-├── config/                 # Configuración de conexión y esquema de referencia
-├── controllers/            # Controladores web y API
-├── helpers/                # Subidas, SSE y utilidades compartidas
-├── libs/dompdf/            # Renderizado de documentos PDF
-├── models/                 # Entidades y acceso a datos
+│   ├── repositories/
+│   └── services/
+├── cli/
+├── config/
+│   └── Database.php
+├── controllers/
+├── helpers/
+├── models/
 ├── public/
-│   ├── assets/icons/       # Iconos de turnos
 │   ├── css/
-│   ├── images/
-│   ├── js/                 # Interfaz, AJAX y clientes SSE
-│   └── uploads/
-│       ├── grupos/
-│       └── riders/
-├── storage/backups_pdf/    # Salidas PDF generadas
-├── test/                   # Pruebas
+│   └── js/
 ├── views/
-│   ├── asistencias/        # Vistas administrativas
-│   ├── auth/               # Activación de cuentas
-│   ├── aboutdev/
-│   ├── components/         # Componentes compartidos
-│   ├── configuraciones/
-│   ├── grupos/
-│   ├── herramientas/
-│   ├── invitados/
+│   ├── asistencias/
+│   ├── auth/
 │   ├── layouts/
-│   ├── pdfs/               # Plantillas para documentos PDF
 │   ├── produccion/
-│   ├── riders/
+│   ├── resumen_semanal/
 │   ├── rider_asistencia/
-│   ├── rider_produccion/
-│   ├── tarifas/
-│   ├── turnos/
-│   └── usuarios/
-├── .htaccess               # Reglas de acceso y Front Controller
-├── index.php               # Entrada principal y router
-└── login.php               # Compatibilidad; delega en index.php
+│   └── rider_produccion/
+└── index.php
 ```
 
-## Modelo de Base de Datos
+## Módulos y acceso
+
+Las rutas web requieren sesión y los controladores aplican restricciones por rol y, en algunos módulos, por la configuración de herramientas habilitadas.
+
+- **Administrador (`admin`):** dashboard, gestión administrativa y acceso a los reportes semanales. También puede gestionar el punto de control y las herramientas disponibles.
+- **Operaciones (`operaciones`):** gestión de producción y consulta/gestión de asistencias, con alcance de empresa según la sesión y el módulo.
+- **Rider (`rider`):** consulta de su producción y uso del módulo de asistencias.
+- **Invitado (`invitado`):** acceso a la vista de producción de riders.
+- **Autenticación:** inicio y cierre de sesión, activación de cuentas de rider y recuperación/restablecimiento de contraseña por correo.
+- **API móvil:** endpoints de autenticación con token Bearer, producción, asistencias y empresas. La API devuelve respuestas HTTP/JSON; sus solicitudes no usan la sesión web.
+- **Tiempo real:** hay streams SSE para módulos como dashboard, producción y asistencias, además de flujos de producción para riders, invitados y la API.
+- **PDF:** existe generación de reportes de producción y una tarea CLI para generar respaldos PDF.
+
+La disponibilidad de módulos puede depender de la configuración de herramientas de la aplicación.
+
+## Módulo destacado: resumen semanal
+
+El resumen cubre de **lunes a domingo** y está disponible para el rol `admin` cuando la herramienta correspondiente está habilitada.
+
+1. **Resumen por empresa (`resumen-semanal/empresas`):** consolida por empresa/grupo los servicios de cada día y presenta el total a facturar sobre el 100% de la producción.
+2. **Liquidación a riders (`resumen-semanal/riders`):** desglosa la producción por rider y empresa. Aplica una retención del 20% y calcula el neto a pagar como el 80%; presenta totales y subtotales consolidados.
+3. **Detalle en dos niveles:** desde la liquidación se abre el resumen diario de lunes a domingo; desde un día se consultan los servicios puntuales mediante `resumen-semanal/detalle-dia`, que devuelve JSON.
 
 ```mermaid
-erDiagram
-    %% Usuarios, Roles y Seguridad
-    roles ||--o{ usuarios : "asigna rol"
-    cargos ||--o{ usuarios : "asigna cargo"
-    usuarios ||--o{ api_tokens : "genera"
-    usuarios ||--o| riders : "perfil extendido"
-
-    %% Operaciones y Estructura
-    punto_control ||--o{ grupos : "ubica"
-    grupos ||--o{ turnos : "define"
-    usuarios ||--o{ rider_grupo : "pertenece a"
-    grupos ||--o{ rider_grupo : "agrupa"
-
-    %% Tarifas
-    encabezado_tarifa ||--o{ detalles_tarifas : "contiene rangos"
-    grupos ||--o{ grupo_encabezado_tarifa : "usa tarifario"
-    encabezado_tarifa ||--o{ grupo_encabezado_tarifa : "aplica a"
-
-    %% Asistencias y Producción
-    usuarios ||--o{ asistencias : "registra (rider)"
-    punto_control ||--o{ asistencias : "valida ubicacion"
-    usuarios ||--o{ produccion : "realiza (rider)"
-    acciones_rider ||--o{ produccion : "clasifica cobro"
-
-    usuarios {
-        int id PK
-        string name
-        string email UK
-        int role_id FK
-        int grupo_id
-        int cargo_id FK
-        boolean is_active
-    }
-
-    roles {
-        int id PK
-        string name
-        string slug UK
-    }
-
-    cargos {
-        int id PK
-        string cargo
-        string slug UK
-    }
-
-    api_tokens {
-        bigint id PK
-        int usuario_id FK
-        char token_hash UK
-        datetime expira_en
-        datetime revocado_en
-    }
-
-    riders {
-        int id PK
-        string name
-        string contacto
-        int id_usuario FK
-        boolean is_active
-    }
-
-    punto_control {
-        int id PK
-        string titulo
-        decimal latitud
-        decimal longitud
-        int radio_metros
-    }
-
-    grupos {
-        int id_grupo PK
-        int id_punto_control FK
-        string nombre
-        boolean activo
-    }
-
-    rider_grupo {
-        int id PK
-        int rider_id FK
-        int grupo_id FK
-    }
-
-    turnos {
-        int id PK
-        string turno
-        time hora_inicio
-        time hora_fin
-        int id_grupo FK
-    }
-
-    encabezado_tarifa {
-        int id_encabezado_tarifa PK
-        string titulo
-        boolean is_active
-    }
-
-    detalles_tarifas {
-        int id PK
-        int id_encabezado_tarifa FK
-        decimal desde
-        decimal hasta
-        int costo
-    }
-
-    grupo_encabezado_tarifa {
-        int id_grupo_encabezado PK
-        int id_grupo FK
-        int id_encabezado_tarifa FK
-    }
-
-    asistencias {
-        int id PK
-        int rider_id FK
-        int grupo_id
-        int turno_id
-        date fecha
-        time hora
-        enum tipo
-        int punto_control_id FK
-    }
-
-    acciones_rider {
-        int id_accion PK
-        string nombre
-        string codigo
-        boolean requiere_factura
-    }
-
-    produccion {
-        int id PK
-        datetime fecha_creacion
-        int id_usuario
-        int id_rider FK
-        int id_detalle_tarifa
-        int id_turno
-        int id_grupo
-        int id_accion FK
-        decimal total_factura
-        boolean rendicion
-    }
+flowchart LR
+    Produccion[Producción de la semana<br/>Lunes a domingo] --> Empresa[Resumen por empresa/grupo]
+    Empresa --> Facturacion[Servicios diarios y total<br/>a facturar: 100%]
+    Produccion --> Rider[Liquidación por rider y empresa]
+    Rider --> Retencion[Retención: 20%]
+    Rider --> Neto[Neto a pagar: 80%]
+    Rider --> Dias[Modal: resumen diario<br/>Lunes a domingo]
+    Dias --> Detalle[Selección de un día]
+    Detalle --> Servicios[Detalle puntual de servicios<br/>JSON: resumen-semanal/detalle-dia]
 ```
-    
 
-## Requisitos
+## Requisitos y configuración básica
 
-- PHP **8.0 o posterior**.
-- Extensiones PHP **PDO MySQL** (`pdo_mysql`) y **Fileinfo**.
-- MySQL compatible con el esquema oficial. El volcado de referencia fue generado con MySQL 8.4.7.
-- Apache con `mod_rewrite` y permiso para aplicar reglas `.htaccess` (`AllowOverride`).
-- Para producción: HTTPS y soporte del hosting para solicitudes SSE de larga duración sin buffering del proxy.
-- Permisos de escritura del usuario de PHP únicamente en los directorios que la aplicación utiliza para subidas y generación de PDF.
+- PHP 8.0 o posterior con el controlador PDO para MySQL habilitado.
+- Servidor MySQL; la aplicación establece su conexión mediante PDO.
+- Apache con `mod_rewrite` y autorización para aplicar las reglas `.htaccess`.
+- La aplicación establece la zona horaria `America/Asuncion`.
 
-La carga de imágenes activa utiliza Fileinfo y `getimagesize()`; no requiere GD en el código actual. GD puede habilitarse si se incorporan posteriormente operaciones de transformación de imágenes.
+`config/Database.php` obtiene la configuración de variables de entorno y, si están disponibles, de `config/local.php`. Las variables de entorno tienen prioridad:
 
-## Instalación local en WAMP
+| Variable | Propósito |
+| --- | --- |
+| `MERCEDES_DB_HOST` | Host de la base de datos |
+| `MERCEDES_DB_NAME` | Nombre de la base de datos |
+| `MERCEDES_DB_USER` | Usuario de la base de datos |
+| `MERCEDES_DB_PASSWORD` | Contraseña de la base de datos |
+| `MERCEDES_DB_CHARSET` | Charset de la conexión; normalmente `utf8mb4` |
+| `MERCEDES_APP_URL` | URL base de la aplicación |
+| `MERCEDES_IP_HMAC_KEY` | Clave privada usada por los flujos que requieren HMAC de IP |
 
-1. Coloca el proyecto en `C:\wamp64\www\mercedes`.
-2. Inicia Apache y MySQL en WAMP. Verifica que `pdo_mysql` y `fileinfo` estén habilitadas.
-3. Crea una base de datos vacía, por ejemplo `mercedes`, con `utf8mb4`.
-4. Importa el esquema oficial `config/estructura_db_al_11-11-26` mediante phpMyAdmin o el cliente MySQL.
+El archivo `config/local.php`, si se usa, debe permanecer privado y fuera del control de versiones. En entornos no locales, la URL de la aplicación debe ser HTTPS. No incluyas credenciales ni claves reales en este README.
 
-   **Importante:** el archivo es un volcado que contiene `DROP TABLE IF EXISTS` y sentencias `INSERT`. Úsalo solamente para inicializar una base nueva/vacía después de revisar su contenido. No lo importes sobre una base existente ni como mecanismo de actualización de producción; realiza respaldos y migraciones controladas para esos casos.
+## Instalación básica
 
-   El patrón `config/estructura_db_*` está excluido de Git. Si el archivo no está disponible en una copia del repositorio, obtén el snapshot oficial por el canal autorizado antes de continuar.
-
-5. Configura la conexión. `Database.php` acepta variables de entorno, que tienen prioridad, y como alternativa el archivo privado `config/local.php`, que no debe subirse a Git. Puedes crearlo con esta estructura y reemplazar todos los valores de ejemplo:
-
-   ```php
-   <?php
-   return [
-       'host' => '127.0.0.1',
-       'dbname' => 'mercedes',
-       'user' => 'USUARIO_MYSQL',
-       'pass' => 'CONTRASENA_MYSQL',
-       'charset' => 'utf8mb4',
-       'app_url' => 'http://localhost',
-       'ip_hmac_key' => 'PEGAR_AQUI_64_CARACTERES_HEXADECIMALES',
-   ];
-   ```
-
-   No dejes los marcadores de ejemplo como valores reales. `MERCEDES_ENV=local` es opcional para desarrollo local; no lo configures en producción. Las variables disponibles son:
-
-   | Variable de entorno | Clave en `config/local.php` | Uso |
-   | --- | --- | --- |
-   | `MERCEDES_DB_HOST` | `host` | Host MySQL |
-   | `MERCEDES_DB_NAME` | `dbname` | Nombre de la base |
-   | `MERCEDES_DB_USER` | `user` | Usuario MySQL |
-   | `MERCEDES_DB_PASSWORD` | `pass` | Contraseña MySQL |
-   | `MERCEDES_DB_CHARSET` | `charset` | Charset; usar `utf8mb4` |
-   | `MERCEDES_APP_URL` | `app_url` | Origen del sitio, sin ruta |
-   | `MERCEDES_IP_HMAC_KEY` | `ip_hmac_key` | Clave HMAC privada para el rate limiting |
-
-   En WAMP local, `app_url` puede ser `http://localhost`. En producción debe ser el origen HTTPS, por ejemplo `https://tu-dominio.example`, sin subruta. Genera una clave HMAC distinta para cada entorno:
-
-   ```sh
-   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-   ```
-
-   Configúrala como `MERCEDES_IP_HMAC_KEY` o en `ip_hmac_key`. Debe contener 64 caracteres hexadecimales minúsculos. No reutilices la clave entre entornos ni la publiques.
-
-6. Comprueba que el `.htaccess` raíz se aplica y visita `http://localhost/mercedes/`. Las rutas y recursos calculan el prefijo local automáticamente.
-7. Configura una cuenta administrativa mediante el procedimiento autorizado del sistema. No asumas credenciales iniciales a partir del volcado de datos.
-
-## Despliegue en hosting
-
-1. Despliega la aplicación de forma que el `index.php` raíz y el `.htaccess` raíz formen parte del directorio servido por Apache. El Front Controller y los recursos públicos están configurados para funcionar desde ese punto.
-2. Habilita `mod_rewrite`, permite `.htaccess` y conserva las reglas del repositorio. El `.htaccess` raíz deniega las carpetas enumeradas en sus reglas, pero no bloquea actualmente `cli/`, `libs/` ni `storage/`: configura el hosting para negar el acceso HTTP a `cli/` y `libs/`, y mueve `storage/` fuera del document root o deniega su acceso directo.
-3. Crea la base MySQL y un usuario de aplicación con privilegios mínimos. Para una instalación nueva, inicializa la base vacía con el snapshot oficial descrito arriba. **No lo importes sobre datos existentes**, porque contiene sentencias destructivas y sentencias `INSERT`.
-4. Configura las credenciales mediante variables de entorno del hosting o `config/local.php` fuera del control de versiones. Establece `MERCEDES_APP_URL` con el origen HTTPS y una `MERCEDES_IP_HMAC_KEY` nueva.
-5. Habilita HTTPS. Verifica que las cookies de sesión salgan con `Secure`, `HttpOnly` y `SameSite=Lax`.
-6. Da permisos de escritura solo a los directorios necesarios: `public/uploads/`, `public/assets/icons/` y el destino activo de `storage/backups_pdf/`. No hagas escribibles `config/`, `controllers/`, `models/` ni el resto del código.
-7. Prueba las rutas web, la autenticación Bearer de la APK y los flujos SSE desde el dominio. El proxy o hosting debe permitir las conexiones SSE y no almacenar en buffer los eventos.
-
-La API conserva el prefijo `/mercedes` cuando se instala bajo esa ruta en WAMP; en el dominio raíz se sirve desde `/api`. Actualiza por separado la URL del servidor configurada en la APK.
-
-## 🛡️ Estado de Madurez y Auditoría de Seguridad
-
-**Clasificación: En Producción / Endurecido (Hardened).**
-
-Controles presentes en el código activo:
-
-- **Base de datos:** conexión PDO con excepciones y `PDO::ATTR_EMULATE_PREPARES = false`. Las consultas parametrizadas usan `prepare()`/`execute()`; las consultas constantes sin parámetros pueden ejecutarse directamente con PDO.
-- **CSRF y métodos HTTP:** tokens aleatorios asociados a la sesión se validan en los POST de la aplicación web. Las acciones de escritura de la interfaz usan POST; las mutaciones heredadas por GET se migraron a POST o se deshabilitaron. Las rutas API `api/*` conservan su autenticación Bearer y no pasan por el middleware CSRF web.
-- **Subida de imágenes:** `UploadHelper` centraliza la validación de PNG/JPEG/WebP, MIME, tamaño (máximo 5 MB), dimensiones y nombres aleatorios para imágenes de riders, grupos y turnos. Los `.htaccess` de `public/uploads/` y `public/assets/icons/` bloquean la ejecución de extensiones PHP.
-- **Autenticación y fuerza bruta:** el login web y el login API reutilizan el control de intentos almacenado en `api_login_intentos`: bloqueo por 5 intentos por correo o 20 por IP en una ventana de 15 minutos. Los endpoints públicos de borrado de Riders y Turnos están deshabilitados al no existir acciones correspondientes en la interfaz activa.
-- **Protección del código:** el `.htaccess` raíz deniega el acceso web a las carpetas de código listadas en sus reglas y a ciertas extensiones sensibles, y dirige las rutas de la aplicación al Front Controller. No bloquea actualmente `cli/`, `libs/` ni `storage/`; restringe estas rutas en el hosting antes de exponer la aplicación.
-
-La efectividad en producción también depende de la configuración real de Apache, HTTPS, permisos de archivos, variables de entorno y reglas del proxy. Verifica estos puntos en cada hosting; este README no representa una certificación externa del entorno.
-
-### Mantenimiento
-
-Los instaladores automáticos antiguos y los flujos heredados no forman parte del procedimiento soportado. No los ejecutes para desplegar Solver App. El despliegue documentado es manual y utiliza el esquema oficial únicamente para inicializar una base de datos nueva.
+1. Despliega el proyecto en un servidor con los requisitos anteriores y configura Apache para que aplique el `.htaccess` del proyecto.
+2. Prepara la base MySQL y el esquema de la aplicación mediante el procedimiento autorizado para el entorno. Este README no prescribe la importación de un volcado ni una estrategia de migración.
+3. Configura las variables de entorno de conexión, o el archivo privado `config/local.php`.
+4. Configura `MERCEDES_APP_URL` de acuerdo con el entorno. El código calcula la ruta base para instalaciones en la raíz del dominio y para el uso local bajo `/mercedes`.
+5. Habilita HTTPS en los entornos publicados y verifica que Apache aplique las reglas de reescritura.
