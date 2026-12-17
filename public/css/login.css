@@ -1,0 +1,456 @@
+/* =========================================================
+   TEMA LOGIN SPLIT-SCREEN & CUBO 3D ESCALABLE — SOLVER-APP
+   ========================================================= */
+:root {
+    --sa-navy: #121a2e;
+    --sa-navy-deep: #0b101d;
+    --sa-navy-border: rgba(255, 255, 255, 0.08);
+    --sa-primary: #3358e0;
+    --sa-primary-hover: #2645ba;
+    --sa-accent: #ff8a3d;
+    --sa-bg: #f4f6fb;
+    --sa-surface: #ffffff;
+    --sa-text: #121a2e;
+    --sa-text-muted: #5a657d;
+    --sa-border: #dce2ef;
+    --sa-danger-bg: #fdeceb;
+    --sa-danger-text: #b42318;
+    --sa-success-bg: #e8f8f0;
+    --sa-success-text: #067647;
+    --sa-radius: 10px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body.login-page {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--sa-bg);
+    color: var(--sa-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================================
+   ESTRUCTURA SPLIT-SCREEN (50% / 50%)
+   ========================================================= */
+.login-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* --- PANEL IZQUIERDO: IDENTIDAD ROBUSTA + CUBO 3D --- */
+.login-brand-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 56px;
+    background-color: var(--sa-navy);
+    background-image:
+        radial-gradient(circle at 20% 20%, rgba(51, 88, 224, 0.24), transparent 48%),
+        radial-gradient(circle at 85% 85%, rgba(255, 138, 61, 0.14), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.brand-top-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 6px 12px;
+    border: 1px solid var(--sa-navy-border);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+}
+
+.brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--sa-accent);
+    box-shadow: 0 0 10px var(--sa-accent);
+}
+
+.brand-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin: auto 0;
+    padding: 24px 0;
+}
+
+.brand-title {
+    margin: 28px 0 10px;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+}
+
+.brand-subtitle {
+    margin: 0;
+    max-width: 380px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #94a3b8;
+}
+
+.brand-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding-top: 24px;
+    border-top: 1px solid var(--sa-navy-border);
+}
+
+.pillar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pillar-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sa-accent);
+    letter-spacing: 0.05em;
+}
+
+.pillar-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+/* =========================================================
+   CUBO 3D ESCALABLE (6 CARAS + INCLINACIÓN CONSTANTE)
+   ========================================================= */
+#contenedorCuboLogin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 0 16px;
+}
+
+#contenedorCuboLogin .header-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.container-cube {
+    perspective: 900px;
+    transform-style: preserve-3d;
+}
+
+.cube {
+    --ancho: 124px;
+    --alto: 124px;
+    --mitad: calc(var(--ancho) / 2);
+    width: var(--ancho);
+    height: var(--alto);
+    position: relative;
+    transform-style: preserve-3d;
+    animation: girarInclinado 18s infinite linear;
+}
+
+.cube:hover {
+    animation-play-state: paused;
+    filter: brightness(1.06);
+}
+
+.cara {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-image: url('../images/icono_solver_nobg.png');
+    background-color: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background-size: 76%;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow:
+        inset 0 0 20px rgba(255, 255, 255, 0.16),
+        0 4px 16px rgba(0, 0, 0, 0.25);
+    backface-visibility: visible;
+}
+
+/* Caras laterales y superior/inferior proporcionales a --mitad */
+#uno    { transform: translateZ(var(--mitad)); }
+#dos    { transform: translateX(var(--mitad)) rotateY(90deg); }
+#tres   { transform: translateZ(calc(var(--mitad) * -1)) rotateY(180deg); }
+#cuatro { transform: translateX(calc(var(--mitad) * -1)) rotateY(270deg); }
+#cinco  { transform: translateY(calc(var(--mitad) * -1)) rotateX(90deg); background-color: rgba(255, 255, 255, 0.24); }
+#seis   { transform: translateY(var(--mitad)) rotateX(-90deg); background-color: rgba(255, 255, 255, 0.08); }
+
+/* Inclinación fija (-22deg en X) para mostrar cara superior + 4 laterales */
+@keyframes girarInclinado {
+    from {
+        transform: rotateX(-22deg) rotateY(0deg);
+    }
+    to {
+        transform: rotateX(-22deg) rotateY(-360deg);
+    }
+}
+
+/* =========================================================
+   PANEL DERECHO: FORMULARIO MINIMALISTA
+   ========================================================= */
+.login-form-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 24px;
+    background-color: var(--sa-surface);
+}
+
+.login-form-box {
+    width: 100%;
+    max-width: 390px;
+}
+
+.form-header {
+    margin-bottom: 28px;
+}
+
+.form-header h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--sa-text);
+}
+
+.form-header p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--sa-text-muted);
+}
+
+/* Alertas */
+.alert {
+    padding: 12px 14px;
+    border-radius: var(--sa-radius);
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    border: 1px solid transparent;
+}
+
+.alert-error {
+    background-color: var(--sa-danger-bg);
+    color: var(--sa-danger-text);
+    border-color: rgba(180, 35, 24, 0.2);
+}
+
+.alert-success {
+    background-color: var(--sa-success-bg);
+    color: var(--sa-success-text);
+    border-color: rgba(6, 118, 71, 0.2);
+}
+
+/* Campos del Formulario */
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sa-text);
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.form-control {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--sa-text);
+    background-color: #ffffff;
+    border: 1.5px solid var(--sa-border);
+    border-radius: var(--sa-radius);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control::placeholder {
+    color: #9aa5b8;
+}
+
+.form-control:hover {
+    border-color: #b8c4dc;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--sa-primary);
+    box-shadow: 0 0 0 3px rgba(51, 88, 224, 0.14);
+}
+
+.input-password {
+    padding-right: 46px;
+}
+
+.btn-toggle-pass {
+    position: absolute;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--sa-text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-toggle-pass:hover {
+    background-color: #f1f5f9;
+    color: var(--sa-text);
+}
+
+.form-options {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 22px;
+}
+
+.link-forgot {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sa-primary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.link-forgot:hover {
+    color: var(--sa-primary-hover);
+    text-decoration: underline;
+}
+
+.btn-submit {
+    width: 100%;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: var(--sa-primary);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--sa-radius);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(51, 88, 224, 0.25);
+    transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+}
+
+.btn-submit:hover:not(:disabled) {
+    background-color: var(--sa-primary-hover);
+    box-shadow: 0 6px 18px rgba(51, 88, 224, 0.32);
+}
+
+.btn-submit:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.btn-submit:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+}
+
+.login-footer-note {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid #eef2f8;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--sa-text-muted);
+}
+
+/* =========================================================
+   RESPONSIVE MÓVIL Y TABLET (≤ 900px)
+   ========================================================= */
+@media (max-width: 900px) {
+    .login-split {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .login-brand-panel {
+        padding: 22px 20px 24px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .brand-top-tag,
+    .brand-pillars {
+        display: none;
+    }
+
+    .brand-center {
+        flex-direction: row;
+        text-align: left;
+        gap: 18px;
+        margin: 0;
+        padding: 0;
+    }
+
+    #contenedorCuboLogin {
+        padding: 8px 0 4px;
+    }
+
+    .brand-title {
+        margin: 0 0 2px;
+        font-size: 21px;
+    }
+    .brand-subtitle {
+        font-size: 12.5px;
+        max-width: 240px;
+    }
+    .login-form-panel {
+        justify-content: flex-start;
+        padding: 32px 20px 40px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cube {
+        animation: none;
+        transform: rotateX(-22deg) rotateY(-32deg);
+    }
+}
