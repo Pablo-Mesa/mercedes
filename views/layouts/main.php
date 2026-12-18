@@ -70,7 +70,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             <span class="img-nav-icon" >
                                 <?= render_icon('menu', 'nav-icon') ?>
                             </span>
-                            DASHBOARD
+                            RESUMEN MENSUAL
                         </a>
                         <a href="<?= BASE_PATH ?>/resumen-semanal/empresas"
                             class="nav-item <?= ($view === 'resumen_semanal/empresas') ? 'active' : '' ?>">
@@ -122,7 +122,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                     <!-- Punto de Control: Control de Asistencias, solo admin -->
                     <?php if ($asistenciasActivas && $esAdmin): ?>
                         <a href="<?= BASE_PATH ?>/punto-control"
-                            class="nav-item <?= ($view === 'configuraciones/puntodecontrol') ? 'active' : '' ?>">
+                           class="nav-item <?= ($view === 'configuraciones/index' || $view === 'configuraciones/puntodecontrol') ? 'active' : '' ?>">
                             <span class="img-nav-icon" >
                                 <?= render_icon('puntodecontrol', 'nav-icon') ?>
                             </span> PUNTO DE CONTROL
@@ -226,7 +226,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                 <!-- encabezado -->        
                 <header class="topbar">
                     <button class="hamburger" id="hamburger-btn">☰</button>                
-                    <!-- <?php echo 'value: '.$view ?> --> 
+                    <!--<?php echo 'value: '.$view ?> --> 
                     <!-- titulo en barra superior -->                         
                     <div class="topbar-title">          
                         <?= match ($view) {
@@ -243,6 +243,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             'produccion/cards' => '<span class="img-nav-icon">' . render_icon('produccion', 'nav-icon') . '</span> Gestión de produccion',
                             'produccion/board_populating_machine' => 'Máquina Pobladora',
                             'configuraciones/puntodecontrol' => '<span class="img-nav-icon">' . render_icon('puntodecontrol', 'nav-icon') . '</span> Punto de control',
+                            'configuraciones/index' => '<span class="img-nav-icon">' . render_icon('puntodecontrol', 'nav-icon') . '</span> Puntos de control',
                             
                             'resumen_semanal/empresas' => '<span class="img-nav-icon">' . render_icon('resumen_semanal', 'nav-icon') . '</span> Resumen semanal por empresa',
                             'resumen_semanal/riders' => '<span class="img-nav-icon">' . render_icon('totales', 'nav-icon') . '</span> Liquidación Semanal a Riders',
@@ -316,13 +317,13 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
             drawCube("contenedorCuboMain", false, "24px");
         </script>        
         <!-- si vista = punto de control utilizamos maps.googleapis -->
-        <?php if ($view === 'configuraciones/puntodecontrol'): ?>
+        <?php if ($view === 'configuraciones/index' || $view === 'configuraciones/puntodecontrol'): ?> 
             <!-- Leaflet CSS y JS -->
             <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
             <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
             <!-- JS específico de Punto de Control -->
-            <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js"></script>
-        <?php endif; ?>
+            <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js?v=2"></script>
+        <?php endif; ?>            
         <?php if ($view === 'resumen_semanal/riders'): ?>
             <script src="<?= BASE_PATH ?>/public/js/resumen_semanal_riders.js?v=2"></script>
         <?php endif; ?>

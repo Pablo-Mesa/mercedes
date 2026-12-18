@@ -386,9 +386,19 @@ switch ($url) {
         $resumenSemanalController->detalleDia();
         break;
 
-    case 'punto-control':
+        case 'punto-control':
         $configController = new ConfiguracionesController();
-        $configController->puntodecontrol();
+        $configController->index();
+        break;
+
+    case 'punto-control/crear':
+        $configController = new ConfiguracionesController();
+        $configController->crear();
+        break;
+
+    case 'punto-control/editar':
+        $configController = new ConfiguracionesController();
+        $configController->editar();
         break;
 
     case 'configuraciones/guardar_punto_control':
@@ -396,7 +406,17 @@ switch ($url) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $configController->guardarPuntoControl();
         } else {
-            http_response_code(405); // Método no permitido
+            http_response_code(405);
+            echo "Método no permitido";
+        }
+        break;
+
+    case 'configuraciones/toggle_punto_control':
+        $configController = new ConfiguracionesController();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $configController->toggleEstado();
+        } else {
+            http_response_code(405);
             echo "Método no permitido";
         }
         break;
