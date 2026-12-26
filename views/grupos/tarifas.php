@@ -2,7 +2,7 @@
     <h2>Asignar Tarifas al Grupo: <?= htmlspecialchars($grupo['nombre']) ?></h2>
 </div>
 
-<div class="panel form-panel-medium">
+<div class="panel form-panel-medium" data-grupo-punto-id="<?= (int)($grupo['id_punto_control'] ?? 0) ?>">
     <form action="<?= BASE_PATH ?>/grupos/guardar_tarifas" method="post">
         <?= CsrfProtection::field() ?>
         <input type="hidden" name="id" value="<?= (int)$grupo['id_grupo'] ?>">

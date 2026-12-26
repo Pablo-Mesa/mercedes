@@ -1,18 +1,20 @@
 <?php
 /**
  * controllers/TurnosController.php
- * Controlador para gestionar turnos asociados a grupos.
+ * Controlador para gestionar turnos asociados a grupos dentro del Punto de Control activo.
  */
 require_once __DIR__ . '/../models/TurnoModel.php';
 require_once __DIR__ . '/../models/GruposModel.php';
 require_once __DIR__ . '/../helpers/UploadHelper.php';
+require_once __DIR__ . '/../app/services/ContextoService.php';
 
 class TurnosController extends BaseController
 {
     private TurnoModel $turnoModel;
     private GruposModel $grupoModel;
 
-    public function __construct(){
+    public function __construct()
+    {
         $this->startSession();
         if (!isset($_SESSION['user_id'])) {
             $this->redirect(BASE_PATH . '/login');
@@ -24,24 +26,40 @@ class TurnosController extends BaseController
     }
 
     /**
-     * Lista todos los turnos de un grupo.
+     * Verifica que el grupo exista y pertenezca al Punto de Control activo en sesión.
+     */
+    private function validarGrupoEnContextoActivo(int $idGrupo): array
+    {
+        $puntoControlActivoId = ContextoService::getPuntoControlActivoId();
+        $grupo = $this->grupoModel->getById($idGrupo);
+
+        if (!$grupo || (int)$grupo['id_punto_control'] !== $puntoControlActivoId) {
+            $_SESSION['error'] = 'La empresa seleccionada no pertenece al Punto de Control activo.';
+            $this->redirect(BASE_PATH . '/grupos');
+            exit;
+        }
+
+        return $grupo;
+    }
+
+    /**
+     * Lista turnos de un grupo específico (?id=X) o la vista general filtrada por Punto de Control (/turnos).
      */
     public function index(): void
     {
         $id_grupo = (int)($_GET['id'] ?? 0);
 
         if ($id_grupo > 0) {
-            // Vista normal de turnos por grupo
-            $grupo = $this->grupoModel->getById($id_grupo);
+            $grupo = $this->validarGrupoEnContextoActivo($id_grupo);
             $turnos = $this->turnoModel->getByGrupo($id_grupo);
             $view = 'turnos/index';
         } else {
-            // Vista general de todos los turnos agrupados por grupo
-            $grupos = $this->grupoModel->getAll();
+            $puntoControlId = ContextoService::getPuntoControlActivoId();
+            $grupos = $this->grupoModel->getAllByPuntoControl($puntoControlId);
             $turnosPorGrupo = [];
 
             foreach ($grupos as $g) {
-                $turnosPorGrupo[$g['id_grupo']] = $this->turnoModel->getByGrupo($g['id_grupo']);
+                $turnosPorGrupo[$g['id_grupo']] = $this->turnoModel->getByGrupo((int)$g['id_grupo']);
             }
 
             $view = 'turnos/general';
@@ -51,42 +69,70 @@ class TurnosController extends BaseController
     }
 
     /**
-     * Muestra formulario de creación de turno.
+     * Endpoint JSON para actualizar en vivo la vista general de turnos al cambiar el Punto de Control.
+     */
+    public function listarPorContexto(): void
+    {
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $grupos = $this->grupoModel->getAllByPuntoControl($puntoControlId);
+        $resultado = [];
+
+        foreach ($grupos as $g) {
+            $idGrupo = (int)$g['id_grupo'];
+            $resultado[] = [
+                'id_grupo' => $idGrupo,
+                'nombre' => $g['nombre'],
+                'icono' => $g['icono'] ?? '',
+                'activo' => (int)($g['activo'] ?? 1),
+                'turnos' => $this->turnoModel->getByGrupo($idGrupo)
+            ];
+        }
+
+        $this->json([
+            'success' => true,
+            'punto_control_id' => $puntoControlId,
+            'grupos' => $resultado
+        ]);
+    }
+
+    /**
+     * Muestra formulario de creación de turno para un grupo del contexto activo.
      */
     public function create(): void
     {
         $id_grupo = (int)($_GET['id_grupo'] ?? 0);
-        $grupo = $this->grupoModel->getById($id_grupo);
+        $grupo = $this->validarGrupoEnContextoActivo($id_grupo);
 
         $view = 'turnos/form';
         require __DIR__ . '/../views/layouts/main.php';
-    }    
+    }
 
+    /**
+     * Guarda un nuevo turno validando que el grupo pertenezca al Punto de Control activo.
+     */
     public function store(): void
     {
-        // 1. Detectar si el archivo superó el límite post_max_size del servidor
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && empty($_FILES) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-            // Opcional: guardar mensaje en sesión -> $_SESSION['error'] = "El archivo es demasiado pesado.";
-            header("Location: " . BASE_PATH . "/grupos?error=archivo_muy_grande");
+            $_SESSION['error'] = 'El archivo enviado supera el tamaño máximo permitido.';
+            header('Location: ' . BASE_PATH . '/turnos');
             exit;
         }
 
-        // 2. Obtener datos de forma segura usando el operador ?? para evitar "Undefined array key"
-        $idGrupo = isset($_POST['id_grupo']) ? (int)$_POST['id_grupo'] : 0;
+        $idGrupo = (int)($_POST['id_grupo'] ?? 0);
+        $this->validarGrupoEnContextoActivo($idGrupo);
+
         $turno = trim($_POST['turno'] ?? '');
         $horaInicio = $_POST['hora_inicio'] ?? '';
         $horaFin = $_POST['hora_fin'] ?? '';
 
-        // Validar lista blanca de minutos permitidos (15 por defecto si llega algo inválido)
-        $minutosPermitidos = [0, 5,10,15,30];
         $minutosAnticipacion = (int)($_POST['minutos_anticipacion'] ?? 15);
+        $minutosPermitidos = [0, 5, 10, 15, 30];
         if (!in_array($minutosAnticipacion, $minutosPermitidos, true)) {
             $minutosAnticipacion = 15;
         }
 
-        // 3. Validar que los campos obligatorios no lleguen vacíos antes de tocar la BD
-        if ($turno === '' || $horaInicio === '' || $horaFin === '' || $idGrupo === 0) {
-            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo . "&error=campos_incompletos");
+        if ($turno === '' || $horaInicio === '' || $horaFin === '') {
+            header('Location: ' . BASE_PATH . '/turnos?id=' . $idGrupo . '&error=campos_incompletos');
             exit;
         }
 
@@ -98,7 +144,6 @@ class TurnosController extends BaseController
             'id_grupo' => $idGrupo
         ];
 
-        // 4. Procesar la subida de imagen
         $icono = UploadHelper::upload($_FILES['icono'] ?? [], 'turnos');
         if ($icono !== null) {
             $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $icono;
@@ -107,12 +152,12 @@ class TurnosController extends BaseController
         }
 
         $this->turnoModel->insert($data);
-        header("Location: " . BASE_PATH . "/turnos?id=" . $data['id_grupo']);
+        header('Location: ' . BASE_PATH . '/turnos?id=' . $data['id_grupo']);
         exit;
     }
 
     /**
-     * Muestra formulario de edición de turno.
+     * Muestra formulario de edición de turno validando el contexto del grupo.
      */
     public function edit(): void
     {
@@ -124,43 +169,49 @@ class TurnosController extends BaseController
             return;
         }
 
+        $grupo = $this->validarGrupoEnContextoActivo((int)$turno['id_grupo']);
+
         $view = 'turnos/form';
-        require_once __DIR__ . '/../views/layouts/main.php';
+        require __DIR__ . '/../views/layouts/main.php';
     }
-    
+
     /**
-     * Actualiza un turno existente.
+     * Actualiza un turno existente validando el contexto del grupo.
      */
     public function update(): void
     {
-        // 1. Bloqueo temprano si la petición superó post_max_size (ej. > 8 MB)
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && empty($_FILES) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-            header("Location: " . BASE_PATH . "/turnos");
+            header('Location: ' . BASE_PATH . '/turnos');
             exit;
         }
 
-        // 2. Obtener y sanitizar datos de forma segura
         $id = (int)($_POST['id'] ?? 0);
-        $idGrupo = (int)($_POST['id_grupo'] ?? 0);
+        $turnoActual = $this->turnoModel->getById($id);
+        if (!$turnoActual) {
+            $this->redirect(BASE_PATH . '/turnos');
+            return;
+        }
+
+        $idGrupo = (int)$turnoActual['id_grupo'];
+        $this->validarGrupoEnContextoActivo($idGrupo);
+
         $turno = trim($_POST['turno'] ?? '');
         $horaInicio = $_POST['hora_inicio'] ?? '';
         $horaFin = $_POST['hora_fin'] ?? '';
 
-        $minutosPermitidos = [0, 5,10,15,30];
+        $minutosPermitidos = [0, 5, 10, 15, 30];
         $minutosAnticipacion = (int)($_POST['minutos_anticipacion'] ?? 15);
         if (!in_array($minutosAnticipacion, $minutosPermitidos, true)) {
             $minutosAnticipacion = 15;
         }
 
-        // 3. Validar que existan el ID del turno y los campos obligatorios
-        if ($id === 0 || $idGrupo === 0 || $turno === '' || $horaInicio === '') {
-            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo);
+        if ($id === 0 || $turno === '' || $horaInicio === '') {
+            header('Location: ' . BASE_PATH . '/turnos?id=' . $idGrupo);
             exit;
         }
 
-        // 4. Si intentaron subir una imagen nueva pero falló (ej. superó upload_max_filesize), abortar todo
         if (isset($_FILES['icono']) && $_FILES['icono']['error'] !== UPLOAD_ERR_OK && $_FILES['icono']['error'] !== UPLOAD_ERR_NO_FILE) {
-            header("Location: " . BASE_PATH . "/turnos?id=" . $idGrupo);
+            header('Location: ' . BASE_PATH . '/turnos?id=' . $idGrupo);
             exit;
         }
 
@@ -172,7 +223,6 @@ class TurnosController extends BaseController
             'id_grupo' => $idGrupo
         ];
 
-        // 5. Procesar el icono (si se subió uno válido, se reemplaza; si no hubo archivo, mantiene el actual)
         $icono = UploadHelper::upload($_FILES['icono'] ?? [], 'turnos');
         if ($icono !== null) {
             $data['url_icono'] = BASE_PATH . '/public/assets/icons/' . $icono;
@@ -181,37 +231,30 @@ class TurnosController extends BaseController
         }
 
         $this->turnoModel->update($id, $data);
-        header("Location: " . BASE_PATH . "/turnos?id=" . $data['id_grupo']);
+        header('Location: ' . BASE_PATH . '/turnos?id=' . $data['id_grupo']);
         exit;
     }
 
     /**
-     * Elimina un turno.
+     * Activar / Desactivar turno validando contexto.
      */
-    public function delete(): void
+    public function toggleStatus(): void
     {
-        $id = (int)($_GET['id'] ?? 0);
-        $turno = $this->turnoModel->getById($id);
-
-        if ($turno) {
-            $this->turnoModel->delete($id);
-            header("Location: " . BASE_PATH . "/turnos?id=" . $turno['id_grupo']);
-            exit;
-        }
-    }
-
-
-    /** Activar/Desactivar Turnos */
-    public function toggleStatus(): void {
         $id = (int)($_POST['id'] ?? 0);
         $turno = $this->turnoModel->getById($id);
-        if ($id) {
-            $this->turnoModel->toggleTurnoStatus($id);
-            $_SESSION['success'] = 'Estado de turno actualizado correctamente.';
+
+        if (!$turno) {
+            $this->redirect(BASE_PATH . '/turnos');
+            return;
         }
-        header("Location: " . BASE_PATH . "/turnos?id=" . $turno['id_grupo']);
+
+        $idGrupo = (int)$turno['id_grupo'];
+        $this->validarGrupoEnContextoActivo($idGrupo);
+
+        $this->turnoModel->toggleTurnoStatus($id);
+        $_SESSION['success'] = 'Estado de turno actualizado correctamente.';
+
+        header('Location: ' . BASE_PATH . '/turnos?id=' . $idGrupo);
         exit;
     }
-
-
 }

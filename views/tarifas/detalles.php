@@ -15,10 +15,12 @@
         <?php endif; ?>
     </div>
     <?php if ($encabezado['is_active']): ?>
-      <a href="<?= BASE_PATH ?>/tarifas/nuevo_detalle&id_encabezado=<?= $encabezado['id_encabezado_tarifa'] ?>"
+
+      <a href="<?= BASE_PATH ?>/tarifas/nuevo_detalle?id_encabezado=<?= $encabezado['id_encabezado_tarifa'] ?>"
         class="btn btn-primary">
         + Agregar nuevo detalle
       </a>
+
     <?php endif; ?>
 </div>
 

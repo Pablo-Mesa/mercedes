@@ -5,6 +5,7 @@
  */
 require_once __DIR__ . '/../models/GruposModel.php';
 require_once __DIR__ . '/../models/GrupoEncabezadoTarifaModel.php';
+require_once __DIR__ . '/../app/services/ContextoService.php';
 require_once __DIR__ . '/BaseController.php';
 
 class GruposController extends BaseController {
@@ -21,19 +22,34 @@ class GruposController extends BaseController {
         $this->requireToolEnabled('tool_cuaderno_enabled', 'El Cuaderno está desactivado.');
     }
 
-    public function index(): void {
-        $grupos = $this->grupoModel->getAll();
+    public function index(): void
+    {
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $grupos = $this->grupoModel->getAllByPuntoControl($puntoControlId);
         $view = 'grupos/index';
         require __DIR__ . '/../views/layouts/main.php';
     }
 
-    public function create() {
+    public function listarPorContexto(): void
+    {
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $grupos = $this->grupoModel->getAllByPuntoControl($puntoControlId);
+        $this->json([
+            'success' => true,
+            'punto_control_id' => $puntoControlId,
+            'grupos' => $grupos
+        ]);
+    }
+
+    public function create()
+    {
         $grupo = null;
         $formAction = BASE_PATH . '/grupos/crear';
 
-        // Cargar puntos de control dinámicamente
+        // Cargar puntos de control dinámicamente y el punto activo en sesión
         $puntosControlModel = new PuntoControlModel();
         $puntosControl = $puntosControlModel->getAll();
+        $puntoControlActivoId = ContextoService::getPuntoControlActivoId();
 
         $view = 'grupos/form';
         require __DIR__ . '/../views/layouts/main.php';
@@ -103,11 +119,44 @@ class GruposController extends BaseController {
             'icono' => $icono ?? 'default.png',
             'activo' => (int)($_POST['activo'] ?? 1),
         ];
+    }    
+    
+    public function guardarTarifas(): void
+    {
+        $id = (int)($_POST['id'] ?? 0);
+        $this->validarGrupoEnContextoActivo($id);
+
+        $encabezadosSeleccionados = $_POST['encabezados'] ?? [];
+
+        $grupoEncabezadoModel = new GrupoEncabezadoTarifaModel();
+        $grupoEncabezadoModel->syncEncabezados($id, $encabezadosSeleccionados);
+
+        $_SESSION['success'] = 'Tarifas asignadas correctamente.';
+        header('Location: ' . BASE_PATH . '/grupos');
+        exit;
     }
 
-    public function asignarTarifas(): void {
+    /**
+     * Verifica que el grupo exista y pertenezca al Punto de Control activo en sesión.
+     */
+    private function validarGrupoEnContextoActivo(int $idGrupo): array
+    {
+        $puntoControlActivoId = ContextoService::getPuntoControlActivoId();
+        $grupo = $this->grupoModel->getById($idGrupo);
+
+        if (!$grupo || (int)$grupo['id_punto_control'] !== $puntoControlActivoId) {
+            $_SESSION['error'] = 'La empresa seleccionada no pertenece al Punto de Control activo.';
+            $this->redirect(BASE_PATH . '/grupos');
+            exit;
+        }
+
+        return $grupo;
+    }
+
+    public function asignarTarifas(): void
+    {
         $id = (int)($_GET['id'] ?? 0);
-        $grupo = $this->grupoModel->getById($id);
+        $grupo = $this->validarGrupoEnContextoActivo($id);
 
         $encabezadoModel = new EncabezadoTarifaModel();
         $encabezados = $encabezadoModel->getAll();
@@ -117,17 +166,6 @@ class GruposController extends BaseController {
 
         $view = 'grupos/tarifas';
         require __DIR__ . '/../views/layouts/main.php';
-    }
-
-    public function guardarTarifas(): void {
-        $id = (int)($_POST['id'] ?? 0);
-        $encabezadosSeleccionados = $_POST['encabezados'] ?? [];
-
-        $grupoEncabezadoModel = new GrupoEncabezadoTarifaModel();
-        $grupoEncabezadoModel->syncEncabezados($id, $encabezadosSeleccionados);
-
-        header("Location: " . BASE_PATH . "/grupos");
-        exit;
     }
 
 }

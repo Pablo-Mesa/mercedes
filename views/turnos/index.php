@@ -8,7 +8,7 @@ $turnos = $turnos ?? [];
     <h2>Turnos del Grupo: <?= htmlspecialchars($grupoNombre) ?></h2>
 </div>
 
-<div class="panel">
+<div class="panel" data-grupo-punto-id="<?= (int)($grupo['id_punto_control'] ?? 0) ?>" >
     <a href="<?= BASE_PATH ?>/turnos/create?id_grupo=<?= htmlspecialchars((string) ($grupoId ?? '')) ?>" class="btn btn-primary mb-1">
         Nuevo Turno
     </a>

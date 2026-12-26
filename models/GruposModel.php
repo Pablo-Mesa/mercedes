@@ -39,6 +39,18 @@ class GruposModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getAllByPuntoControl(int $puntoControlId): array
+    {
+        $sql = "SELECT g.*, pc.titulo AS punto_titulo
+                FROM grupos g
+                LEFT JOIN punto_control pc ON pc.id = g.id_punto_control
+                WHERE g.id_punto_control = :punto_control_id
+                ORDER BY g.nombre ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['punto_control_id' => $puntoControlId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function getById($id)
     {
         $sql = "SELECT * FROM grupos WHERE id_grupo = :id LIMIT 1";

@@ -140,6 +140,10 @@ require_once __DIR__ . '/app/repositories/AsistenciasRepository.php';
 require_once __DIR__ . '/app/services/AsistenciaStreamService.php';
 require_once __DIR__ . '/models/SettingsModel.php';
 
+require_once __DIR__ . '/app/services/ContextoService.php';
+require_once __DIR__ . '/controllers/ContextoController.php';
+
+
 switch ($url) {
 
     case '':
@@ -422,6 +426,11 @@ switch ($url) {
         break;
 
     // --- Grupos ---
+    case 'grupos/listar':
+        $gruposController = new GruposController();
+        $gruposController->listarPorContexto();
+        break;
+
     case 'grupos':
         $gruposController = new GruposController();
         $gruposController->index();
@@ -464,6 +473,12 @@ switch ($url) {
     case 'turnos':
         $turnosController = new TurnosController();
         $turnosController->index();
+        break;
+    
+    // --- Turnos ---
+    case 'turnos/listar':
+        $turnosController = new TurnosController();
+        $turnosController->listarPorContexto();
         break;
 
     case 'turnos/create':
@@ -620,6 +635,17 @@ switch ($url) {
     case 'dashboard/stream':
         (new DashboardController())->stream();
         break;
+
+    case 'contexto/actualizar':
+        $contextoController = new ContextoController();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $contextoController->actualizar();
+        } else {
+            http_response_code(405);
+            echo "Método no permitido";
+        }
+        break;
+    
 
     default:
         http_response_code(404);

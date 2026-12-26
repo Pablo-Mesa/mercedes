@@ -21,17 +21,21 @@ $puntosControl = $puntosControl ?? [];
             <input type="hidden" name="id" value="<?= (int)$grupo['id_grupo'] ?>">
         <?php endif; ?>
         
+        <?php
+            $ctxData = ContextoService::inicializar();
+            $puntoTituloActual = $grupo['punto_titulo'] ?? ($ctxData['puntoTitulo'] ?? 'Sin asignar');
+            $puntoIdActual = $grupo['id_punto_control'] ?? ($ctxData['puntoControlId'] ?? 0);
+        ?>
         <div class="form-group">
-            <label for="id_punto_control">Punto de Control</label>
-            <select name="id_punto_control" id="id_punto_control" required>
-                <?php foreach ($puntosControl as $pc): ?>
-                    <option value="<?= $pc['id'] ?>"
-                    <?= ($grupo && $grupo['id_punto_control'] == $pc['id']) ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($pc['titulo']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+            <label for="punto_control_display">Punto de Control</label>
+            <input type="text" id="punto_control_display"
+                   value="<?= htmlspecialchars($puntoTituloActual) ?>"
+                   readonly disabled
+                   style="background-color: #f4f6fb; font-weight: 700; cursor: not-allowed;">
+            <input type="hidden" name="id_punto_control" id="id_punto_control_hidden"
+                   value="<?= (int)$puntoIdActual ?>">
         </div>
+
 
         <div class="form-group">
             <label for="nombre">Nombre del Grupo</label>

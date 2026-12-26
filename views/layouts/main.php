@@ -23,7 +23,9 @@ $hoy = date('Y-m-d');
 require_once __DIR__ . '/../../helpers/IconHelper.php';
 require_once __DIR__ . '/../../helpers/GrupoHelper.php';
 require_once __DIR__ . '/../../models/SettingsModel.php';
+require_once __DIR__ . '/../../app/services/ContextoService.php';
 
+$contextoGlobal = ContextoService::inicializar();
 $grupoIcono = GrupoHelper::getGrupoIcono();
 $settingsModel = new SettingsModel();
 $cuadernoActivo = $settingsModel->getBoolean('tool_cuaderno_enabled');
@@ -137,18 +139,18 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                                 <?= render_icon('empresas', 'nav-icon') ?>
                             </span> EMPRESAS
                         </a>
-                        <a href="<?= BASE_PATH ?>/tarifas"
-                            class="nav-item <?= ($view === 'tarifas/index' || $view === 'tarifas/form') ? 'active' : '' ?>">
-                            <span class="img-nav-icon" >
-                                <?= render_icon('tarifas', 'nav-icon') ?>
-                            </span> TARIFAS
-                        </a>
                         <a href="<?= BASE_PATH ?>/turnos"
                             class="nav-item <?= ($view === 'turnos/index' || $view === 'turnos/form') ? 'active' : '' ?>">
                             <span class="img-nav-icon" >
                                 <?= render_icon('turnos', 'nav-icon') ?>
                             </span> TURNOS
-                        </a>                        
+                        </a>
+                        <a href="<?= BASE_PATH ?>/tarifas"
+                            class="nav-item <?= ($view === 'tarifas/index' || $view === 'tarifas/form') ? 'active' : '' ?>">
+                            <span class="img-nav-icon" >
+                                <?= render_icon('tarifas', 'nav-icon') ?>
+                            </span> TARIFAS
+                        </a>                                                
                     <?php endif; ?>
                     
                     <!-- Producción del Rider: solo rol rider -->
@@ -266,6 +268,43 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             default => 'Inicio'
                         } ?>
                     </div>
+
+                    <!-- Contexto Global: Ejercicio + Punto de Control -->
+                    <?php if (!empty($contextoGlobal['activo'])): ?>
+                        <div class="topbar-context" id="topbarContexto"
+                            data-anio="<?= (int)$contextoGlobal['anio'] ?>"
+                            data-punto-id="<?= (int)$contextoGlobal['puntoControlId'] ?>">
+                            <?php if (!empty($contextoGlobal['esAdmin'])): ?>
+                                <div class="ctx-field">
+                                    <label for="ctxAnioSelect" class="ctx-label">Ejercicio</label>
+                                    <select id="ctxAnioSelect" class="ctx-select" aria-label="Ejercicio fiscal">
+                                        <?php foreach ($contextoGlobal['anios'] as $anioItem): ?>
+                                            <option value="<?= (int)$anioItem ?>"
+                                                <?= ((int)$anioItem === (int)$contextoGlobal['anio']) ? 'selected' : '' ?>>
+                                                <?= (int)$anioItem ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="ctx-field">
+                                    <label for="ctxPuntoSelect" class="ctx-label">Punto</label>
+                                    <select id="ctxPuntoSelect" class="ctx-select" aria-label="Punto de control">
+                                        <?php foreach ($contextoGlobal['puntosControl'] as $pcItem): ?>
+                                            <option value="<?= (int)$pcItem['id'] ?>"
+                                                <?= ((int)$pcItem['id'] === (int)$contextoGlobal['puntoControlId']) ? 'selected' : '' ?>>
+                                                <?= htmlspecialchars($pcItem['titulo']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            <?php else: ?>
+                                <span class="badge badge-info" title="Punto de control y ejercicio asignados">
+                                    <?= htmlspecialchars($contextoGlobal['puntoTitulo']) ?> &bull; <?= (int)$contextoGlobal['anio'] ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+
                     <!-- usuario e icono barra superior -->                    
                     <div class="topbar-user">
                         <!-- mostrar nombre de usuario y rol -->
@@ -309,20 +348,30 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
         <modal-confirmacion id="modal-global"></modal-confirmacion>
 
         <!-- llamar al javascript principal -->
-        <script src="<?= BASE_PATH ?>/public/js/main.js"></script>
+        <script src="<?= BASE_PATH ?>/public/js/core.js"></script>
+        <script src="<?= BASE_PATH ?>/public/js/main.js"></script>        
         <script src="<?= BASE_PATH ?>/public/js/loader.js"></script>
         <!-- dibujar icono de la app -->
         <script>
             // Dibujar cubo en el layout principal
             drawCube("contenedorCuboMain", false, "24px");
-        </script>        
+        </script>
+        
+        <?php if (isset($view) && str_starts_with($view, 'grupos/')): ?>
+            <script src="<?= BASE_PATH ?>/public/js/grupos.js"></script>
+        <?php endif; ?>
+
+        <?php if (isset($view) && str_starts_with($view, 'turnos/')): ?>
+            <script src="<?= BASE_PATH ?>/public/js/turnos.js"></script>
+        <?php endif; ?>
+        
         <!-- si vista = punto de control utilizamos maps.googleapis -->
         <?php if ($view === 'configuraciones/index' || $view === 'configuraciones/puntodecontrol'): ?> 
             <!-- Leaflet CSS y JS -->
             <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
             <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
             <!-- JS específico de Punto de Control -->
-            <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js?v=2"></script>
+            <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js?v=3"></script>
         <?php endif; ?>            
         <?php if ($view === 'resumen_semanal/riders'): ?>
             <script src="<?= BASE_PATH ?>/public/js/resumen_semanal_riders.js?v=2"></script>

@@ -99,7 +99,8 @@ class TarifasController extends BaseController
         $encabezado = $this->encabezadoModel->findById($id_encabezado);
         $detalles = $this->detalleModel->getByEncabezado($id_encabezado);     
         
-        $formAction = BASE_PATH . '/tarifas/detalles&id=' . $id_encabezado;
+        $formAction = BASE_PATH . '/tarifas/detalles?id=' . $id_encabezado;
+
         $view = 'tarifas/detalles';   // este es el archivo físico dentro de views/tarifas
         
         require __DIR__ . '/../views/layouts/main.php';

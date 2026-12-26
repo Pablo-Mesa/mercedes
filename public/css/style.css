@@ -3553,3 +3553,72 @@ panel-header d-flex align-items-center
     .gap-8 { gap: 8px !important; }
     .mb-2 { margin-bottom: 8px !important; }
 
+    /* =========================================================
+   SELECTOR GLOBAL DE CONTEXTO (EJERCICIO + PUNTO DE CONTROL)
+   ========================================================= */
+.topbar-context {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    margin-right: 16px;
+}
+
+.ctx-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f4f6fb;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
+.ctx-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+.ctx-select {
+    border: none;
+    background: transparent;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text);
+    cursor: pointer;
+    padding: 2px 4px;
+    min-height: unset !important;
+}
+
+.ctx-select:focus {
+    outline: none;
+    color: var(--color-primary);
+}
+
+.topbar-context.is-saving {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    .topbar-context {
+        gap: 6px;
+        margin-right: 8px;
+    }
+    .ctx-label {
+        display: none;
+    }
+    .ctx-field {
+        padding: 3px 6px;
+    }
+    .ctx-select {
+        font-size: 12px;
+        max-width: 115px;
+        text-overflow: ellipsis;
+    }
+}

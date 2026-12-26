@@ -296,13 +296,11 @@ class ProduccionController extends BaseController
 
         return $data;
     }
-
     private function renderLayout(string $view, array $data): void
     {
         $data['view'] = $view;
         require __DIR__ . '/../views/layouts/main.php';
     }
-
     public function stream(): void
     {
         require_once __DIR__ . '/../helpers/SseStreamHelper.php';

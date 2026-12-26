@@ -2,7 +2,7 @@
     <h2><?= isset($turno) ? 'Editar Turno' : 'Nuevo Turno' ?></h2>
 </div>
 
-<div class="panel form-panel-medium">
+<div class="panel form-panel-medium" data-grupo-punto-id="<?= (int)($grupo['id_punto_control'] ?? 0) ?>" >
     <form action="<?= isset($turno) ? BASE_PATH . '/turnos/update' : BASE_PATH . '/turnos/store' ?>" method="post" enctype="multipart/form-data">
         <?= CsrfProtection::field() ?>
         <?php if (isset($turno)): ?>

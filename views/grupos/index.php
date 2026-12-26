@@ -25,7 +25,7 @@
                 <th>Acciones</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="tablaGruposBody">
             <?php if (!empty($grupos)): ?>
                 <?php foreach ($grupos as $g): ?>
                     <tr>
