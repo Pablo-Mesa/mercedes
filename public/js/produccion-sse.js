@@ -6,9 +6,40 @@ document.addEventListener('DOMContentLoaded', () => {
     const modo = root.dataset.modo || root.dataset.sseModo;
     if (!modo) return;
 
+    const basePath = root.dataset.basePath || window.APP_BASE_PATH || '';
     const fechaVista = root.dataset.fecha || '';
+    const anioVistaActivo = Number(root.dataset.anioActivo || 0);
+    const puntoControlId = root.dataset.puntoControlId || '0';
+
     const hoyObj = new Date();
-    const fechaHoy = `${hoyObj.getFullYear()}-${String(hoyObj.getMonth() + 1).padStart(2, '0')}-${String(hoyObj.getDate()).padStart(2, '0')}`;
+    const anioHoy = hoyObj.getFullYear();
+    const fechaHoy = `${anioHoy}-${String(hoyObj.getMonth() + 1).padStart(2, '0')}-${String(hoyObj.getDate()).padStart(2, '0')}`;
+
+    let eventSource = null;
+
+    // Reaccionar en vivo cuando el admin cambia Ejercicio (Año) o Punto de Control en el topbar
+    if (modo === 'cards' || modo === 'tabla-admin') {
+        document.addEventListener('solver:contexto-cambiado', (event) => {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+
+            const nuevoAnio = Number(event.detail?.anio || 0);
+            let nuevaFecha = fechaVista;
+
+            if (nuevoAnio > 0 && nuevoAnio !== anioVistaActivo) {
+                nuevaFecha = (nuevoAnio === anioHoy) ? fechaHoy : `${nuevoAnio}-01-01`;
+            }
+
+            const nextParams = new URLSearchParams();
+            if (nuevaFecha) {
+                nextParams.set('fecha', nuevaFecha);
+            }
+
+            window.location.href = `${basePath}/produccion?${nextParams.toString()}`;
+        });
+    }
 
     // Solo conectar SSE si se está viendo la producción de HOY
     if (fechaVista !== fechaHoy) return;
@@ -17,13 +48,17 @@ document.addEventListener('DOMContentLoaded', () => {
         NotificadorAudio.inicializar('alerta-audio-bloqueado');
     }
 
-    const basePath = root.dataset.basePath || '';
     const ultimoId = root.dataset.ultimoId || 0;
     const params = new URLSearchParams({ ultimo_id: ultimoId, fecha: fechaVista });
 
-    if (root.dataset.grupo) params.append('grupo', root.dataset.grupo);
+    if (puntoControlId !== '0' && puntoControlId !== '') {
+        params.append('punto_control_id', puntoControlId);
+    }
+    if (root.dataset.grupo) {
+        params.append('grupo', root.dataset.grupo);
+    }
 
-    const eventSource = new EventSource(`${root.dataset.streamUrl}?${params.toString()}`);
+    eventSource = new EventSource(`${root.dataset.streamUrl}?${params.toString()}`);
 
     const formatGs = (num) => Math.round(Number(num) || 0).toLocaleString('es-PY');
     const esc = (str) => {

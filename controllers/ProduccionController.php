@@ -8,6 +8,7 @@ require_once __DIR__ . '/BaseController.php';
 require_once __DIR__ . '/../helpers/TurnoHelper.php';
 require_once __DIR__ . '/../app/services/ProduccionService.php';
 require_once __DIR__ . '/../app/services/PdfService.php';
+require_once __DIR__ . '/../app/services/ContextoService.php';
 
 class ProduccionController extends BaseController
 {
@@ -24,14 +25,16 @@ class ProduccionController extends BaseController
             $this->redirect(BASE_PATH . '/login');
         }
 
+        $this->requireRole(['admin', 'operaciones']);
+        $this->requireToolEnabled('tool_cuaderno_enabled', 'El Cuaderno está desactivado.');
+
+        ContextoService::inicializar();
+
         $this->produccionModel = new ProduccionModel();
         $this->produccionService = new ProduccionService($this->produccionModel);
 
         $this->riderModel = new RiderModel();
         $this->detalleTarifaModel = new DetalleTarifaModel();
-
-        $this->requireRole(['admin', 'operaciones']);
-        $this->requireToolEnabled('tool_cuaderno_enabled', 'El Cuaderno está desactivado.');
     }
 
     public function index(): void
@@ -50,7 +53,9 @@ class ProduccionController extends BaseController
             return;
         }
 
-        $fecha = date('Y-m-d');
+        $anioActivo = ContextoService::getAnioActivo();
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $fecha = $this->normalizarFechaConMargenAnual(null, $anioActivo);
         $resultado = null;
         $error = null;
 
@@ -70,7 +75,8 @@ class ProduccionController extends BaseController
                     $resultado = $this->produccionService->poblarProduccion(
                         $fecha,
                         (int) $_SESSION['user_id'],
-                        $grupoId
+                        $grupoId,
+                        $grupoId === null ? $puntoControlId : null
                     );
                 } catch (DomainException $exception) {
                     $error = $exception->getMessage();
@@ -82,24 +88,47 @@ class ProduccionController extends BaseController
         }
 
         $this->renderLayout('produccion/board_populating_machine', [
-            'fechaMaquina' => $fecha,
+            'anioActivo'       => $anioActivo,
+            'puntoControlId'   => $puntoControlId,
+            'fechaMaquina'     => $fecha,
             'resultadoMaquina' => $resultado,
-            'errorMaquina' => $error,
+            'errorMaquina'     => $error,
         ]);
     }
     
     public function store(): void
     {
+        $esOperaciones = ($_SESSION['user_role'] ?? '') === 'operaciones';
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+
+        $grupoId = $esOperaciones
+            ? (int) ($_SESSION['grupo_id'] ?? 0)
+            : (int) ($_POST['id_grupo'] ?? 0);
+
+        if ($grupoId <= 0) {
+            $this->json([
+                'success' => false,
+                'message' => 'Debe seleccionar una empresa válida.',
+            ], 400);
+        }
+
+        if (!$esOperaciones && !$this->grupoPerteneceAPunto($grupoId, $puntoControlId)) {
+            $this->json([
+                'success' => false,
+                'message' => 'La empresa seleccionada no pertenece al Punto de Control activo.',
+            ], 403);
+        }
+
         $payload = [
-            'id_usuario' => $_SESSION['user_id'] ?? null,
-            'id_rider' => $_POST['id_rider'] ?? null,
+            'id_usuario'        => $_SESSION['user_id'] ?? null,
+            'id_rider'          => $_POST['id_rider'] ?? null,
             'id_detalle_tarifa' => $_POST['id_detalle_tarifa'] ?? null,
-            'id_turno' => $_POST['id_turno'] ?? 1,
-            'id_grupo' => $_POST['id_grupo'] ?? ($_SESSION['grupo_id'] ?? 0),
-            'id_accion' => $_POST['id_accion'] ?? null,
-            'total_factura' => trim($_POST['total_factura'] ?? ''),
-            'vuelto' => trim($_POST['vuelto'] ?? ''),
-            'fecha_creacion' => $_POST['fecha_creacion'] ?? date('Y-m-d H:i:s'),
+            'id_turno'          => $_POST['id_turno'] ?? 1,
+            'id_grupo'          => $grupoId,
+            'id_accion'         => $_POST['id_accion'] ?? null,
+            'total_factura'     => trim($_POST['total_factura'] ?? ''),
+            'vuelto'            => trim($_POST['vuelto'] ?? ''),
+            'fecha_creacion'    => $_POST['fecha_creacion'] ?? date('Y-m-d H:i:s'),
         ];
 
         $errors = $this->produccionService->validarRegistro($payload);
@@ -130,7 +159,11 @@ class ProduccionController extends BaseController
             $this->json(['error' => 'Rider inválido'], 400);
         }
 
-        $this->json($this->produccionModel->getProduccionesByRider($riderId, $fecha));
+        $esOperaciones = ($_SESSION['user_role'] ?? '') === 'operaciones';
+        $grupoId = $esOperaciones ? (int) ($_SESSION['grupo_id'] ?? 0) : null;
+        $puntoControlId = $esOperaciones ? null : ContextoService::getPuntoControlActivoId();
+
+        $this->json($this->produccionModel->getProduccionesByRider($riderId, $fecha, $grupoId, $puntoControlId));
     }
 
     public function rendicionUpdate(): void
@@ -159,29 +192,20 @@ class ProduccionController extends BaseController
 
     public function getRidersByGrupoAjax(): void
     {
-        $grupoId = $_GET['grupo'] ?? null;
-
-        $this->json($grupoId
-            ? $this->produccionModel->getRidersByGrupo((int) $grupoId)
-            : []);
+        $grupoId = $this->resolverGrupoPermitidoAjax((int) ($_GET['grupo'] ?? 0));
+        $this->json($grupoId > 0 ? $this->produccionModel->getRidersByGrupo($grupoId) : []);
     }
 
     public function getTarifasByGrupoAjax(): void
     {
-        $grupoId = $_GET['grupo'] ?? null;
-
-        $this->json($grupoId
-            ? $this->detalleTarifaModel->getByGrupo((int) $grupoId)
-            : []);
+        $grupoId = $this->resolverGrupoPermitidoAjax((int) ($_GET['grupo'] ?? 0));
+        $this->json($grupoId > 0 ? $this->detalleTarifaModel->getByGrupo($grupoId) : []);
     }
 
     public function getTurnosByGrupoAjax(): void
     {
-        $grupoId = $_GET['grupo'] ?? null;
-
-        $this->json($grupoId
-            ? $this->produccionModel->getTurnosByGrupo((int) $grupoId)
-            : []);
+        $grupoId = $this->resolverGrupoPermitidoAjax((int) ($_GET['grupo'] ?? 0));
+        $this->json($grupoId > 0 ? $this->produccionModel->getTurnosByGrupo($grupoId) : []);
     }
 
     public function byRider(): void
@@ -193,14 +217,19 @@ class ProduccionController extends BaseController
             $this->json(['error' => 'Rider inválido'], 400);
         }
 
-        $grupoId = $_SESSION['user_role'] === 'operaciones' ? ($_SESSION['grupo_id'] ?? null) : null;
+        $esOperaciones = ($_SESSION['user_role'] ?? '') === 'operaciones';
+        $grupoId = $esOperaciones ? (int) ($_SESSION['grupo_id'] ?? 0) : null;
+        $puntoControlId = $esOperaciones ? null : ContextoService::getPuntoControlActivoId();
 
-        $this->json($this->produccionModel->getProduccionesByRider($riderId, $fecha, $grupoId));
+        $this->json($this->produccionModel->getProduccionesByRider($riderId, $fecha, $grupoId, $puntoControlId));
     }
-
     private function buildIndexData(): array
     {
-        $fecha  = $_GET['fecha'] ?? date('Y-m-d');
+        $anioActivo     = ContextoService::getAnioActivo();
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $esOperaciones  = ($_SESSION['user_role'] ?? '') === 'operaciones' && !empty($_SESSION['grupo_id']);
+
+        $fecha  = $this->normalizarFechaConMargenAnual($_GET['fecha'] ?? null, $anioActivo);
         $turno  = isset($_GET['turno']) && $_GET['turno'] !== '' ? (int) $_GET['turno'] : null;
         $rider  = isset($_GET['rider']) && $_GET['rider'] !== '' ? (int) $_GET['rider'] : null;
         $accion = isset($_GET['accion']) && $_GET['accion'] !== '' ? (int) $_GET['accion'] : null;
@@ -208,25 +237,42 @@ class ProduccionController extends BaseController
 
         $view = $vista === 'tarjetas' ? 'produccion/cards' : 'produccion/index';
 
+        if ($esOperaciones) {
+            $grupoFijoId = (int) $_SESSION['grupo_id'];
+            $grupoFijo = (new GruposModel())->getById($grupoFijoId);
+            $puntoFiltro = null;
+            $grupoFiltro = $grupoFijoId;
+        } else {
+            $grupoFijo = null;
+            $puntoFiltro = $puntoControlId;
+            $grupoFiltro = null;
+        }
+
         $data = [
-            'fecha'  => $fecha,
-            'turno'  => $turno,
-            'rider'  => $rider,
-            'accion' => $accion,
-            'vista'  => $vista,
-            'view'   => $view,
-            'ultimoIdInicial' => $this->produccionModel->getMaxIdByFecha($fecha)
+            'anioActivo'      => $anioActivo,
+            'puntoControlId'  => $puntoControlId,
+            'fecha'           => $fecha,
+            'turno'           => $turno,
+            'rider'           => $rider,
+            'accion'          => $accion,
+            'vista'           => $vista,
+            'view'            => $view,
+            'ultimoIdInicial' => $this->produccionModel->getMaxIdByFecha($fecha, $puntoFiltro, $grupoFiltro),
         ];
 
-        // Datos base siempre disponibles
-        $produccionesResumen = $this->produccionModel->getProduccionesConDetalle($fecha, $turno, $rider, $accion);
-        $data['produccionesResumen'] = $produccionesResumen; // para la tabla
+        $produccionesResumen = $this->produccionModel->getProduccionesConDetalle(
+            $fecha,
+            $turno,
+            $rider,
+            $accion,
+            $puntoFiltro
+        );
+        $data['produccionesResumen'] = $produccionesResumen;
 
-        $produccionesResumenTotales = $this->produccionService->getProduccionPorFecha($fecha);
+        $produccionesResumenTotales = $this->produccionService->getProduccionPorFecha($fecha, $puntoFiltro);
         $resumenPorGrupo = $this->produccionService->getResumenPorGrupo($produccionesResumenTotales);
 
         if ($vista === 'tarjetas') {
-            // Consolidar por rider_id para las cards
             $produccionesPorRider = [];
             foreach ($produccionesResumen as $grupo) {
                 foreach ($grupo['riders'] as $p) {
@@ -246,56 +292,55 @@ class ProduccionController extends BaseController
                         $produccionesPorRider[$riderId]['facturas'],
                         $p['facturas']
                     );
-                    $produccionesPorRider[$riderId]['total_tarifa'] += (float)$p['total_tarifa'];
+                    $produccionesPorRider[$riderId]['total_tarifa'] += (float) $p['total_tarifa'];
                 }
             }
-            $data['produccionesPorRider'] = $produccionesPorRider; // para las cards
+            $data['produccionesPorRider'] = $produccionesPorRider;
         } else {
             $data['producciones'] = $this->produccionModel->getProduccionesFiltradas($fecha, $turno, $rider, $accion);
         }
 
-        // Mantener el resto del código intacto
-        $grupoId = $_SESSION['grupo_id'] ?? null;
+        if (!$esOperaciones) {
+            $grupos = $this->obtenerGruposPorPunto($puntoControlId);
+            $gruposIdsValidos = array_map(static fn(array $g): int => (int) $g['id_grupo'], $grupos);
 
-        if ($_SESSION['user_role'] === 'admin') {
-            $grupos  = (new GruposModel())->getAll();
-            $grupoId = $_POST['id_grupo'] ?? $_GET['grupo'] ?? null;
+            $grupoSolicitado = (int) ($_POST['id_grupo'] ?? $_GET['grupo'] ?? 0);
+            $grupoId = ($grupoSolicitado > 0 && in_array($grupoSolicitado, $gruposIdsValidos, true))
+                ? $grupoSolicitado
+                : null;
 
             if ($grupoId) {
-                $data['riders']        = $this->produccionModel->getRidersByGrupo((int)$grupoId);
-                $data['tarifas']       = $this->produccionModel->getTarifasByGrupo((int)$grupoId);
-                $data['turnos']        = $this->produccionModel->getTurnosByGrupo((int)$grupoId);
-                $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenPorGrupo($fecha, (int)$grupoId);
+                $data['riders']        = $this->produccionModel->getRidersByGrupo($grupoId);
+                $data['tarifas']       = $this->produccionModel->getTarifasByGrupo($grupoId);
+                $data['turnos']        = $this->produccionModel->getTurnosByGrupo($grupoId);
+                $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenPorGrupo($fecha, $grupoId);
             } else {
                 $data['riders']        = [];
                 $data['tarifas']       = [];
                 $data['turnos']        = [];
-                $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenGlobal($fecha);
+                $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenGlobal($fecha, $puntoControlId);
             }
         } else {
             $grupos = [];
-            $data['riders']        = $grupoId ? $this->produccionModel->getRidersByGrupo((int)$grupoId) : [];
-            $data['tarifas']       = $grupoId ? $this->produccionModel->getTarifasByGrupo((int)$grupoId) : [];
-            $data['turnos']        = $grupoId ? $this->produccionModel->getTurnosByGrupo((int)$grupoId) : [];
-            $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenPorGrupo($fecha, (int)$grupoId);
-        }
+            $grupoId = (int) $_SESSION['grupo_id'];
+            $data['riders']        = $grupoId ? $this->produccionModel->getRidersByGrupo($grupoId) : [];
+            $data['tarifas']       = $grupoId ? $this->produccionModel->getTarifasByGrupo($grupoId) : [];
+            $data['turnos']        = $grupoId ? $this->produccionModel->getTurnosByGrupo($grupoId) : [];
+            $data['resumenGlobal'] = $this->produccionModel->getProduccionResumenPorGrupo($fecha, $grupoId);
 
-        if ($_SESSION['user_role'] === 'operaciones' && $grupoId) {
-            $grupoModel = new GruposModel();
-            $grupo      = $grupoModel->getById($grupoId);
-
-            if (!empty($grupo['icono'])) {
-                $data['grupoIcono'] = BASE_PATH . '/public/uploads/grupos/' . $grupo['icono'];
+            if (!empty($grupoFijo['icono'])) {
+                $data['grupoIcono'] = BASE_PATH . '/public/uploads/grupos/' . $grupoFijo['icono'];
             }
         }
 
-        $data['grupos']        = $grupos ?? [];
-        $data['acciones']      = $this->produccionModel->getAccionesRider();
-        $data['turnoActualId'] = TurnoHelper::getTurnoActual($data['turnos']);
+        $data['grupos']          = $grupos;
+        $data['acciones']        = $this->produccionModel->getAccionesRider();
+        $data['turnoActualId']   = TurnoHelper::getTurnoActual($data['turnos']);
         $data['resumenPorGrupo'] = $resumenPorGrupo;
 
         return $data;
     }
+
     private function renderLayout(string $view, array $data): void
     {
         $data['view'] = $view;
@@ -305,16 +350,22 @@ class ProduccionController extends BaseController
     {
         require_once __DIR__ . '/../helpers/SseStreamHelper.php';
 
-        $rol = $_SESSION['user_role'] ?? '';
-        $grupoId = null;
+        $anioActivo     = ContextoService::getAnioActivo();
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        $rol            = $_SESSION['user_role'] ?? '';
+        $grupoId        = null;
 
         if ($rol === 'operaciones') {
             $grupoId = (int) ($_SESSION['grupo_id'] ?? 0);
+            $puntoControlId = null;
         } elseif ($rol === 'admin' && !empty($_GET['grupo'])) {
-            $grupoId = (int) $_GET['grupo'];
+            $grupoSolicitado = (int) $_GET['grupo'];
+            if ($this->grupoPerteneceAPunto($grupoSolicitado, $puntoControlId)) {
+                $grupoId = $grupoSolicitado;
+            }
         }
 
-        $fecha = $_GET['fecha'] ?? date('Y-m-d');
+        $fecha = $this->normalizarFechaConMargenAnual($_GET['fecha'] ?? null, $anioActivo);
         $ultimoId = isset($_SERVER['HTTP_LAST_EVENT_ID'])
             ? (int) $_SERVER['HTTP_LAST_EVENT_ID']
             : (int) ($_GET['ultimo_id'] ?? 0);
@@ -323,15 +374,112 @@ class ProduccionController extends BaseController
         SseStreamHelper::ejecutarBucle(
             $ultimoId,
             'nueva_produccion',
-            function ($idActual) use ($fecha, $grupoId) {
-                return $this->produccionModel->getNuevasProduccionesSSE($idActual, $fecha, $grupoId, null);
+            function ($idActual) use ($fecha, $grupoId, $puntoControlId) {
+                return $this->produccionModel->getNuevasProduccionesSSE(
+                    $idActual,
+                    $fecha,
+                    $grupoId,
+                    null,
+                    $puntoControlId
+                );
             },
             25,
-            function () use ($fecha, $grupoId) {
-                return $this->produccionModel->getHuellaEstadoDia($fecha, $grupoId, null);
+            function () use ($fecha, $grupoId, $puntoControlId) {
+                return $this->produccionModel->getHuellaEstadoDia(
+                    $fecha,
+                    $grupoId,
+                    null,
+                    $puntoControlId
+                );
             }
         );
         exit;
     }
 
+    /**
+     * Valida fecha YYYY-MM-DD permitiendo navegar dentro del ejercicio activo
+     * más el margen de transición de semana puente (25-dic año anterior a 07-ene año siguiente).
+     */
+    private function normalizarFechaConMargenAnual(?string $fechaInput, int $anioActivo): string
+    {
+        $anioActual = (int) date('Y');
+        $fechaDefault = ($anioActivo === $anioActual)
+            ? date('Y-m-d')
+            : sprintf('%04d-01-01', $anioActivo);
+
+        if ($fechaInput === null || trim($fechaInput) === '') {
+            return $fechaDefault;
+        }
+
+        $fechaLimpia = trim($fechaInput);
+        $dt = DateTimeImmutable::createFromFormat('Y-m-d', $fechaLimpia);
+        if (!$dt || $dt->format('Y-m-d') !== $fechaLimpia) {
+            return $fechaDefault;
+        }
+
+        $minPermitida = sprintf('%04d-12-25', $anioActivo - 1);
+        $maxPermitida = sprintf('%04d-01-07', $anioActivo + 1);
+
+        if ($fechaLimpia < $minPermitida || $fechaLimpia > $maxPermitida) {
+            return $fechaDefault;
+        }
+
+        return $fechaLimpia;
+    }
+
+    /**
+     * Obtiene las empresas asociadas al Punto de Control activo.
+     */
+    private function obtenerGruposPorPunto(?int $puntoControlId): array
+    {
+        if ($puntoControlId === null || $puntoControlId <= 0) {
+            return (new GruposModel())->getAll();
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            SELECT id_grupo, nombre, icono, activo, id_punto_control
+            FROM grupos
+            WHERE id_punto_control = :punto_control_id
+            ORDER BY nombre ASC
+        ");
+        $stmt->execute([':punto_control_id' => $puntoControlId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Verifica que un grupo exista y pertenezca al Punto de Control activo.
+     */
+    private function grupoPerteneceAPunto(int $grupoId, ?int $puntoControlId): bool
+    {
+        if ($grupoId <= 0) {
+            return false;
+        }
+
+        $grupo = (new GruposModel())->getById($grupoId);
+        if (!$grupo) {
+            return false;
+        }
+
+        if ($puntoControlId === null || $puntoControlId <= 0) {
+            return true;
+        }
+
+        return (int) ($grupo['id_punto_control'] ?? 0) === $puntoControlId;
+    }
+
+    /**
+     * Resuelve el ID de grupo autorizado para consultas AJAX de modal.
+     */
+    private function resolverGrupoPermitidoAjax(int $grupoSolicitado): int
+    {
+        if (($_SESSION['user_role'] ?? '') === 'operaciones') {
+            return (int) ($_SESSION['grupo_id'] ?? 0);
+        }
+
+        $puntoControlId = ContextoService::getPuntoControlActivoId();
+        return $this->grupoPerteneceAPunto($grupoSolicitado, $puntoControlId)
+            ? $grupoSolicitado
+            : 0;
+    }
 }

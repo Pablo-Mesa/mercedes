@@ -124,9 +124,20 @@ class AsistenciasRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getAllTurnos(): array
+    public function getAllTurnos(?int $puntoControlId = null): array
     {
-        $sql = "SELECT * FROM turnos";
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql = "SELECT t.*
+                    FROM turnos t
+                    INNER JOIN grupos g ON t.id_grupo = g.id_grupo
+                    WHERE g.id_punto_control = :punto_control_id
+                    ORDER BY t.hora_inicio ASC";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':punto_control_id' => $puntoControlId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        $sql = "SELECT * FROM turnos ORDER BY hora_inicio ASC";
         $stmt = $this->db->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -208,7 +219,8 @@ class AsistenciasRepository
         int $ultimoId,
         string $fecha,
         ?int $grupoId = null,
-        ?int $turnoId = null
+        ?int $turnoId = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "
             SELECT
@@ -247,6 +259,11 @@ class AsistenciasRepository
             ':ultimo_id' => $ultimoId,
             ':fecha'     => $fecha,
         ];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params[':punto_control_id'] = $puntoControlId;
+        }
 
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND a.grupo_id = :grupo_id";

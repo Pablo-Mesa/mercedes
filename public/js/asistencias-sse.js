@@ -2,8 +2,11 @@
 document.addEventListener('DOMContentLoaded', () => {
     const tabla = document.getElementById('tabla-asistencias');
     const tbody = document.getElementById('tbody-asistencias');
-    
+
     if (!tabla || !tbody) return;
+
+    const basePath = window.APP_BASE_PATH || '';
+    let eventSource = null;
 
     // Sincronizar opciones de Turno cuando cambia el selector de Empresa (o si es operaciones con grupo fijo)
     const selectGrupo = document.getElementById('grupo_id');
@@ -40,22 +43,50 @@ document.addEventListener('DOMContentLoaded', () => {
     const dia = String(hoyObj.getDate()).padStart(2, '0');
     const fechaHoy = `${anio}-${mes}-${dia}`;
 
+    // Reaccionar a cambios globales de Ejercicio (Año) o Punto de Control en el topbar
+    document.addEventListener('solver:contexto-cambiado', (event) => {
+        if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+        }
+
+        const nuevoAnio = Number(event.detail?.anio || 0);
+        let nuevaFecha = fechaTabla;
+
+        if (nuevoAnio > 0 && (!nuevaFecha || Number(nuevaFecha.slice(0, 4)) !== nuevoAnio)) {
+            nuevaFecha = (nuevoAnio === anio) ? fechaHoy : `${nuevoAnio}-01-01`;
+        }
+
+        const nextParams = new URLSearchParams();
+        if (nuevaFecha) {
+            nextParams.set('fecha', nuevaFecha);
+        }
+
+        window.location.href = `${basePath}/asistencias?${nextParams.toString()}`;
+    });
+
     // Si el admin está viendo un historial de otro día, NO abrimos stream SSE
     if (fechaTabla !== fechaHoy) {
         return;
     }
 
-    NotificadorAudio.inicializar('alerta-audio-bloqueado');
+    if (typeof NotificadorAudio !== 'undefined') {
+        NotificadorAudio.inicializar('alerta-audio-bloqueado');
+    }
 
     const ultimoId = tabla.dataset.ultimoId || '0';
     const grupoId = tabla.dataset.grupoId || '0';
     const turnoId = tabla.dataset.turnoId || '0';
+    const puntoControlId = tabla.dataset.puntoControlId || '0';
 
     const params = new URLSearchParams({
         ultimo_id: ultimoId,
         fecha: fechaTabla,
     });
 
+    if (puntoControlId !== '0' && puntoControlId !== '') {
+        params.append('punto_control_id', puntoControlId);
+    }
     if (grupoId !== '0' && grupoId !== '') {
         params.append('grupo_id', grupoId);
     }
@@ -64,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const streamUrl = `${tabla.dataset.streamUrl}?${params.toString()}`;
-    const eventSource = new EventSource(streamUrl);
+    eventSource = new EventSource(streamUrl);
 
     const escaparHtml = (texto) => {
         if (!texto) return '';
@@ -81,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     eventSource.addEventListener('nueva_llegada', (event) => {
         const a = JSON.parse(event.data);
-        
+
         if (document.getElementById(`asistencia-${a.id}`)) return;
 
         const filaVacia = document.getElementById('fila-sin-asistencias');
@@ -108,7 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${escaparHtml(a.grupo_nombre)}
                 </small>
             </td>
-            
             <td>${escaparHtml(a.rider_name)}</td>
             <td>
                 ${badgeHtml}#${escaparHtml(a.hora)}
@@ -119,10 +149,14 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         tbody.prepend(tr);
-        NotificadorAudio.bip();
+        if (typeof NotificadorAudio !== 'undefined') {
+            NotificadorAudio.bip();
+        }
     });
 
     window.addEventListener('beforeunload', () => {
-        eventSource.close();
+        if (eventSource) {
+            eventSource.close();
+        }
     });
 });

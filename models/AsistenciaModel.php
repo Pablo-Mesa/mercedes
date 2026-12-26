@@ -96,13 +96,14 @@ class AsistenciaModel
     }
 
     /**
-     * Obtener todas las asistencias por fecha (para admin/operaciones)
-     */
-        /**
      * Obtener todas las asistencias por fecha y filtros opcionales (para admin/operaciones)
      */
-    public function getByDate(string $fecha, ?int $grupoId = null, ?int $turnoId = null): array
-    {
+    public function getByDate(
+        string $fecha,
+        ?int $grupoId = null,
+        ?int $turnoId = null,
+        ?int $puntoControlId = null
+    ): array {
         $sql = "
             SELECT 
                 a.*, 
@@ -122,6 +123,11 @@ class AsistenciaModel
         ";
 
         $params = [':fecha' => $fecha];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params[':punto_control_id'] = $puntoControlId;
+        }
 
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND a.grupo_id = :grupo_id";

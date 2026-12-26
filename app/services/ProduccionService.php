@@ -75,8 +75,9 @@ class ProduccionService
         return $this->produccionModel->insert($payload);
     }
 
-    public function poblarProduccion(string $fecha, int $usuarioId, ?int $grupoId = null): array
+    public function poblarProduccion(string $fecha, int $usuarioId, ?int $grupoId = null, ?int $puntoControlId = null): array
     {
+
         $fechaBase = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
         $fechaErrores = DateTimeImmutable::getLastErrors();
 
@@ -95,9 +96,9 @@ class ProduccionService
         if ($grupoId !== null && $grupoId <= 0) {
             throw new DomainException('El grupo de la sesión no es válido.');
         }
-
+        
         $ridersPorId = [];
-        foreach ($this->produccionModel->getRidersActivosConGrupos($grupoId) as $fila) {
+        foreach ($this->produccionModel->getRidersActivosConGrupos($grupoId, $puntoControlId) as $fila) {
             $riderId = (int) ($fila['id_rider'] ?? 0);
             $idGrupo = (int) ($fila['grupo_id'] ?? 0);
 
@@ -263,9 +264,9 @@ class ProduccionService
         return $payload;
     }
 
-    public function getProduccionPorFecha(string $fecha): array {
-        $produccionModel = new ProduccionModel();
-        return $produccionModel->getAllProduccionConRiders($fecha);
+    public function getProduccionPorFecha(string $fecha, ?int $puntoControlId = null): array
+    {
+        return $this->produccionModel->getAllProduccionConRiders($fecha, $puntoControlId);
     }
 
     public function getResumenPorGrupo(array $produccionesResumen): array

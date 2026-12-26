@@ -1,33 +1,32 @@
 <?php
 /**
- * views/riders/index.php
- * Vista pura de listado de riders. Se inyecta dentro del Layout Maestro.
- * Variable disponible: $riders
+ * views/produccion/cards.php
+ * Vista principal de producción por tarjetas y resumen.
  */
-/** @var array $riders */
-/** @var array $tarifas */
 
-// Configurar la zona horaria de Paraguay
 date_default_timezone_set('America/Asuncion');
-// Si el usuario ya pasó fecha por GET, usamos esa.
-// Si no, usamos la fecha actual de Paraguay.
-$fechaSeleccionada = isset($_GET['fecha']) && $_GET['fecha'] !== '' ? $_GET['fecha'] : date('Y-m-d');
 
-$produccionesResumen = $produccionesResumen ?? [];
+$anioActivo        = (int)($anioActivo ?? date('Y'));
+$puntoControlId    = (int)($puntoControlId ?? 0);
+$fechaSeleccionada = $fecha ?? (isset($_GET['fecha']) && $_GET['fecha'] !== '' ? $_GET['fecha'] : date('Y-m-d'));
+$minFechaBorde     = sprintf('%04d-12-25', $anioActivo - 1);
+$maxFechaBorde     = sprintf('%04d-01-07', $anioActivo + 1);
+
+$produccionesResumen  = $produccionesResumen ?? [];
 $produccionesPorRider = $produccionesPorRider ?? [];
-$riders = $riders ?? [];
-$tarifas = $tarifas ?? [];
-$grupos = $grupos ?? [];
-$acciones = $acciones ?? [];
-$turnos = $turnos ?? [];
-$resumenGlobal = $resumenGlobal ?? [];
-$turnoActualId = $turnoActualId ?? null;
-$grupoIcono = $grupoIcono ?? null;
-$detalleProduccion = $detalleProduccion ?? [];
-$suma_total_tarifa = 0;
+$riders               = $riders ?? [];
+$tarifas              = $tarifas ?? [];
+$grupos               = $grupos ?? [];
+$acciones             = $acciones ?? [];
+$turnos               = $turnos ?? [];
+$resumenGlobal        = $resumenGlobal ?? [];
+$turnoActualId        = $turnoActualId ?? null;
+$grupoIcono           = $grupoIcono ?? null;
+$detalleProduccion    = $detalleProduccion ?? [];
+$suma_total_tarifa    = 0;
 ?>
 
-<!-- encabezdo de la vista -->
+<!-- encabezado de la vista -->
 <div class="page-header page-header-actions w-full">    
   <form method="get" action="<?= BASE_PATH ?>/produccion" class="filtro-produccion">
     <!-- barra para aplicar filtros -->  
@@ -35,8 +34,10 @@ $suma_total_tarifa = 0;
 
       <!-- Fecha -->
       <div class="filter-item">
-        <input type="date" name="fecha" id="fecha" 
-              value="<?= htmlspecialchars($fechaSeleccionada) ?>">
+        <input type="date" name="fecha" id="fecha"
+               min="<?= htmlspecialchars($minFechaBorde) ?>"
+               max="<?= htmlspecialchars($maxFechaBorde) ?>"
+               value="<?= htmlspecialchars($fechaSeleccionada) ?>">
       </div>
 
       <!-- Botón Filtrar -->
@@ -70,6 +71,8 @@ $suma_total_tarifa = 0;
      data-modo="cards"
      data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>"
      data-fecha="<?= htmlspecialchars($fechaSeleccionada) ?>"
+     data-anio-activo="<?= $anioActivo ?>"
+     data-punto-control-id="<?= $puntoControlId ?>"
      data-grupo="<?= htmlspecialchars($_GET['grupo'] ?? '') ?>"
      data-stream-url="<?= BASE_PATH ?>/produccion/stream"
      data-base-path="<?= BASE_PATH ?>">

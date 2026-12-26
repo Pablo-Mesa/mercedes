@@ -18,7 +18,8 @@ class AsistenciaStreamService
         int $ultimoId,
         string $fecha,
         ?int $grupoId = null,
-        ?int $turnoId = null
+        ?int $turnoId = null,
+        ?int $puntoControlId = null
     ): void {
         $tiempoInicio = time();
         $duracionMaxima = 25;
@@ -32,7 +33,8 @@ class AsistenciaStreamService
                 $ultimoId,
                 $fecha,
                 $grupoId,
-                $turnoId
+                $turnoId,
+                $puntoControlId
             );
 
             if (!empty($nuevasLlegadas)) {

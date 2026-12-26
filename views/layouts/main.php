@@ -106,7 +106,7 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
                             class="nav-item <?= ($view === 'asistencias/index') ? 'active' : '' ?>">
                             <span class="img-nav-icon" >
                                 <?= render_icon('llegada', 'nav-icon') ?>
-                            </span> LLEGADAS
+                            </span> ASISTENCIAS
                         </a>
                     <?php endif; ?>
 

@@ -3,11 +3,13 @@
  * views/asistencias/index.php
  * Vista para admin/operaciones: lista de asistencias del día.
  */
-$grupos        = $grupos ?? [];
-$turnos        = $turnos ?? [];
-$grupoId       = $grupoId ?? null;
-$turnoId       = $turnoId ?? null;
-$esOperaciones = $esOperaciones ?? false;
+$anioActivo     = (int)($anioActivo ?? date('Y'));
+$puntoControlId = (int)($puntoControlId ?? 0);
+$grupos         = $grupos ?? [];
+$turnos         = $turnos ?? [];
+$grupoId        = $grupoId ?? null;
+$turnoId        = $turnoId ?? null;
+$esOperaciones  = $esOperaciones ?? false;
 
 $mapaGrupos = [];
 foreach ($grupos as $g) {
@@ -20,7 +22,13 @@ foreach ($grupos as $g) {
     </div>
     <form method="GET" action="<?= BASE_PATH ?>/asistencias" class="filter-form">
         <label for="fecha">Fecha:</label>
-        <input type="date" name="fecha" id="fecha" value="<?= htmlspecialchars($fecha ?? '') ?>" class="form-control">
+        <input type="date"
+               name="fecha"
+               id="fecha"
+               min="<?= $anioActivo ?>-01-01"
+               max="<?= $anioActivo ?>-12-31"
+               value="<?= htmlspecialchars($fecha ?? '') ?>"
+               class="form-control">
 
         <?php if (!$esOperaciones): ?>
             <label for="grupo_id">Empresa:</label>
@@ -74,6 +82,8 @@ foreach ($grupos as $g) {
             id="tabla-asistencias" 
             data-ultimo-id="<?= (int)($ultimoIdInicial ?? 0) ?>" 
             data-fecha="<?= htmlspecialchars($fecha ?? date('Y-m-d')) ?>"
+            data-anio-activo="<?= $anioActivo ?>"
+            data-punto-control-id="<?= $puntoControlId ?>"
             data-grupo-id="<?= (int)($grupoId ?? 0) ?>"
             data-turno-id="<?= (int)($turnoId ?? 0) ?>"
             data-stream-url="<?= BASE_PATH ?>/asistencias/stream" 

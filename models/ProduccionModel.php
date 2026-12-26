@@ -82,7 +82,7 @@ class ProduccionModel {
         ]);
     }
 
-    public function getRidersActivosConGrupos(?int $grupoId = null): array
+    public function getRidersActivosConGrupos(?int $grupoId = null, ?int $puntoControlId = null): array
     {
         $sql = "
             SELECT u.id AS id_rider, g.id_grupo AS grupo_id
@@ -93,17 +93,22 @@ class ProduccionModel {
             AND u.is_active = 1
         ";
 
+        $params = [];
+
         if ($grupoId !== null) {
             $sql .= " AND g.id_grupo = :grupo_id";
+            $params[':grupo_id'] = $grupoId;
+        }
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params[':punto_control_id'] = $puntoControlId;
         }
 
         $sql .= " ORDER BY u.id ASC, g.id_grupo ASC";
 
         $stmt = $this->db->prepare($sql);
-        if ($grupoId !== null) {
-            $stmt->bindValue(':grupo_id', $grupoId, PDO::PARAM_INT);
-        }
-        $stmt->execute();
+        $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -295,8 +300,12 @@ class ProduccionModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getProduccionesByRider(int $riderId, ?string $fecha = null, ?int $grupoId = null): array
-    {
+    public function getProduccionesByRider(
+        int $riderId,
+        ?string $fecha = null,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
         $sql = "SELECT 
                     p.id, 
                     p.fecha_creacion, 
@@ -327,9 +336,12 @@ class ProduccionModel {
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupoId";
             $params['grupoId'] = $grupoId;
-        } elseif ($_SESSION['user_role'] === 'operaciones' && isset($_SESSION['grupo_id'])) {
+        } elseif (($_SESSION['user_role'] ?? '') === 'operaciones' && isset($_SESSION['grupo_id'])) {
             $sql .= " AND p.id_grupo = :grupoId";
             $params['grupoId'] = (int) $_SESSION['grupo_id'];
+        } elseif ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :puntoControlId";
+            $params['puntoControlId'] = $puntoControlId;
         }
 
         $sql .= " ORDER BY p.fecha_creacion DESC";
@@ -361,8 +373,8 @@ class ProduccionModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getProduccionResumenGlobal(?string $fecha = null): array {
-        // Si no se pasa fecha, no hacemos nada (por ahora)
+    public function getProduccionResumenGlobal(?string $fecha = null, ?int $puntoControlId = null): array
+    {
         if (!$fecha) {
             return [];
         }
@@ -387,10 +399,18 @@ class ProduccionModel {
             FROM produccion p
             JOIN acciones_rider a ON p.id_accion = a.id_accion
             JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+            JOIN grupos g ON p.id_grupo = g.id_grupo
             WHERE DATE(p.fecha_creacion) = :fecha";
 
+        $params = ['fecha' => $fecha];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
+
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['fecha' => $fecha]);
+        $stmt->execute($params);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     }
 
@@ -562,7 +582,8 @@ class ProduccionModel {
         ?string $fecha = null,
         ?int $turno = null,
         ?int $rider = null,
-        ?int $accion = null
+        ?int $accion = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "SELECT p.id, p.id_rider, r.name AS rider_nombre, r.foto_perfil AS rider_foto,
                     p.total_factura, p.rendicion, a.codigo AS accion_codigo,
@@ -593,9 +614,12 @@ class ProduccionModel {
         }
 
         // Filtro automático para operaciones
-        if ($_SESSION['user_role'] === 'operaciones' && isset($_SESSION['grupo_id'])) {
+        if (($_SESSION['user_role'] ?? '') === 'operaciones' && isset($_SESSION['grupo_id'])) {
             $sql .= " AND p.id_grupo = :grupoId";
-            $params['grupoId'] = $_SESSION['grupo_id'];
+            $params['grupoId'] = (int) $_SESSION['grupo_id'];
+        } elseif ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :puntoControlId";
+            $params['puntoControlId'] = $puntoControlId;
         }
 
         $sql .= " ORDER BY g.nombre ASC, r.name ASC, p.fecha_creacion DESC";
@@ -647,6 +671,7 @@ class ProduccionModel {
 
         return array_values($producciones);
     }
+
     public function getRidersByGrupo(int $grupoId): array
     {
         $sql = "
@@ -841,7 +866,26 @@ class ProduccionModel {
         return $turnoModel->getByGrupo($grupoId);
     }
 
-    public function getAllProduccionConRiders(?string $fecha = null): array {
+    public function getMaxIdByMes(int $mes, int $anio, ?int $grupoId = null): int
+    {
+        $sql = "SELECT COALESCE(MAX(id), 0)
+                FROM produccion
+                WHERE MONTH(fecha_creacion) = :mes
+                  AND YEAR(fecha_creacion) = :anio";
+        $params = ['mes' => $mes, 'anio' => $anio];
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getAllProduccionConRiders(?string $fecha = null, ?int $puntoControlId = null): array
+    {
         $sql = "SELECT p.id, p.id_rider, r.name AS rider_nombre,
                     r.foto_perfil AS rider_foto,
                     p.total_factura, p.rendicion,
@@ -853,11 +897,19 @@ class ProduccionModel {
                 JOIN acciones_rider a ON p.id_accion = a.id_accion
                 JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
                 JOIN grupos g ON p.id_grupo = g.id_grupo
-                WHERE DATE(p.fecha_creacion) = :fecha
-                ORDER BY g.nombre ASC, r.name ASC, p.fecha_creacion DESC";
+                WHERE DATE(p.fecha_creacion) = :fecha";
+
+        $params = ['fecha' => $fecha];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
+
+        $sql .= " ORDER BY g.nombre ASC, r.name ASC, p.fecha_creacion DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['fecha' => $fecha]);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $producciones = [];
@@ -870,7 +922,7 @@ class ProduccionModel {
                     'grupo_icono'        => $row['grupo_icono'],
                     'importe'            => 0,
                     'cantidad_servicios' => 0,
-                    'riders'       => []
+                    'riders'             => []
                 ];
             }
 
@@ -886,7 +938,6 @@ class ProduccionModel {
                 ];
             }
 
-            // Mapear icono según acción
             $icono = $row['accion_codigo'] === 'efectivo' ? '💵' :
                     ($row['accion_codigo'] === 'pos' ? '💳' : '📦');
 
@@ -903,7 +954,6 @@ class ProduccionModel {
             $producciones[$grupoId]['riders'][$riderId]['total_tarifa'] += $row['tarifa'];
             $producciones[$grupoId]['importe'] += (float)$row['tarifa'];
             $producciones[$grupoId]['cantidad_servicios']++;
-
         }
 
         return array_values($producciones);
@@ -913,7 +963,8 @@ class ProduccionModel {
         int $ultimoId,
         string $fecha,
         ?int $grupoId = null,
-        ?int $riderUserId = null
+        ?int $riderUserId = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "SELECT 
                     p.id,
@@ -952,6 +1003,9 @@ class ProduccionModel {
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
             $params['grupo_id'] = $grupoId;
+        } elseif ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
         }
 
         if ($riderUserId !== null && $riderUserId > 0) {
@@ -967,25 +1021,21 @@ class ProduccionModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getMaxIdByFecha(string $fecha): int
+    public function getMaxIdByFecha(string $fecha, ?int $puntoControlId = null, ?int $grupoId = null): int
     {
-        $sql = "SELECT COALESCE(MAX(id), 0) FROM produccion WHERE DATE(fecha_creacion) = :fecha";
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['fecha' => $fecha]);
-        return (int) $stmt->fetchColumn();
-    }
+        $sql = "SELECT COALESCE(MAX(p.id), 0)
+                FROM produccion p
+                JOIN grupos g ON p.id_grupo = g.id_grupo
+                WHERE DATE(p.fecha_creacion) = :fecha";
 
-    public function getMaxIdByMes(int $mes, int $anio, ?int $grupoId = null): int
-    {
-        $sql = "SELECT COALESCE(MAX(id), 0)
-                FROM produccion
-                WHERE MONTH(fecha_creacion) = :mes
-                  AND YEAR(fecha_creacion) = :anio";
-        $params = ['mes' => $mes, 'anio' => $anio];
+        $params = ['fecha' => $fecha];
 
         if ($grupoId !== null && $grupoId > 0) {
-            $sql .= " AND id_grupo = :grupo_id";
+            $sql .= " AND p.id_grupo = :grupo_id";
             $params['grupo_id'] = $grupoId;
+        } elseif ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
         }
 
         $stmt = $this->db->prepare($sql);
@@ -996,13 +1046,15 @@ class ProduccionModel {
     public function getHuellaEstadoDia(
         string $fecha,
         ?int $grupoId = null,
-        ?int $riderUserId = null
+        ?int $riderUserId = null,
+        ?int $puntoControlId = null
     ): string {
         $sql = "SELECT 
                     COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN a.codigo = 'entrega' THEN 1 ELSE p.rendicion END), 0) AS rendidos
                 FROM produccion p
                 JOIN acciones_rider a ON p.id_accion = a.id_accion
+                JOIN grupos g ON p.id_grupo = g.id_grupo
                 WHERE DATE(p.fecha_creacion) = :fecha";
 
         $params = ['fecha' => $fecha];
@@ -1010,6 +1062,9 @@ class ProduccionModel {
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
             $params['grupo_id'] = $grupoId;
+        } elseif ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
         }
 
         if ($riderUserId !== null && $riderUserId > 0) {
