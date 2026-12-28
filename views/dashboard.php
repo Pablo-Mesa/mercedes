@@ -33,22 +33,21 @@ $meses = [
 ?>
 
 <!-- barra superior horizontal -->
-<div class="row-bar"
+<div class="row-bar dashboard-topbar-bar"
      id="sse-dashboard-root"
      data-anio="<?= $anioActivo ?>"
      data-mes="<?= $mesSeleccionado ?>"
      data-punto-control-id="<?= $puntoControlId ?>"
      data-grupo-id="<?= $grupoSeleccionado !== null ? (int) $grupoSeleccionado : '' ?>"
      data-ultimo-id="<?= (int) ($ultimoIdMes ?? 0) ?>"
-     data-stream-url="<?= BASE_PATH ?>/dashboard/stream"
-     style="display:flex; align-items:center; justify-content:space-between;">
+     data-stream-url="<?= BASE_PATH ?>/dashboard/stream">
 
   <!-- titulo punto de control -->
   <?php if (!empty($toolAsistenciasEnabled)): ?>
     <p class="p-p0 row-left">
-      <span class="font-basic">
+      <span class="font-basic" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span class="img-nav-icon"><?= render_icon('puntodecontrol', 'nav-icon') ?></span>
-        Punto de control:
+        <span>Punto de control:</span>
         <span class="badge-filtro">
           <?= htmlspecialchars($puntoDeControl['titulo'] ?? 'No asignado') ?>
         </span>
@@ -61,10 +60,10 @@ $meses = [
         action="<?= BASE_PATH ?>/dashboard"
         class="mes-selector row-right"
         onsubmit="if(!this.grupo_id.value){this.grupo_id.disabled=true;}">
-  
     <!-- lista meses -->
     <label for="mes">
-      <span class="img-nav-icon"><?= render_icon('calendario', 'nav-icon') ?></span>Seleccionar mes:
+      <span class="img-nav-icon"><?= render_icon('calendario', 'nav-icon') ?></span>
+      <span>Mes:</span>
     </label>
     <select name="mes" id="mes" onchange="this.form.submit()" class="select-grupo">
         <?php for ($m = 1; $m <= $mesMaximo; $m++): ?>
@@ -76,7 +75,8 @@ $meses = [
 
     <!-- lista de empresas -->
     <label for="grupo_id">
-      <span class="img-nav-icon"><?= render_icon('empresas', 'nav-icon') ?></span> Empresa:
+      <span class="img-nav-icon"><?= render_icon('empresas', 'nav-icon') ?></span>
+      <span>Empresa:</span>
     </label>
     <select name="grupo_id" id="grupo_id" onchange="this.form.submit()" class="select-grupo">
       <option value="">Todas</option>
@@ -88,7 +88,6 @@ $meses = [
       <?php endforeach; ?>
     </select>
   </form>
-
 </div>
 
 <!-- Tabla diaria -->

@@ -3254,6 +3254,28 @@ facturas-table[type="date"]::-webkit-calendar-picker-indicator {
     margin-top: 4px;  /* opcional: espacio arriba */
   }
 
+  .dashboard-topbar-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .dashboard-topbar-bar .row-left {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+  .dashboard-topbar-bar .mes-selector {
+    display: grid !important;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 10px;
+    width: 100% !important;
+    margin-left: 0;
+  }
+  .dashboard-topbar-bar .mes-selector select.select-grupo {
+    width: 100% !important;
+    min-width: 0;
+  }
+
 }
 
 /* =========================================================
@@ -3622,3 +3644,44 @@ panel-header d-flex align-items-center
         text-overflow: ellipsis;
     }
 }
+
+.dashboard-topbar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+    width: 100%;
+  }
+  .dashboard-topbar-bar .row-left {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dashboard-topbar-bar .mes-selector {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-left: auto;
+  }
+  .dashboard-topbar-bar .mes-selector label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    margin: 0;
+    width: auto !important;
+  }
+  .dashboard-topbar-bar .mes-selector select.select-grupo {
+    width: auto !important;
+    min-width: 125px;
+    margin: 0;
+  }
+
+  

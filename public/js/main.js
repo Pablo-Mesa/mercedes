@@ -50,7 +50,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const herramientasSelector = document.querySelector('.herramientas-selector');
 
     // Busca todos los inputs de archivo que tengan el atributo data-max-size
-    const fileInputs = document.querySelectorAll('input[type="file"][data-max-size]');    
+    const fileInputs = document.querySelectorAll('input[type="file"][data-max-size]');
+    
+    const esc = (valor) => {
+        if (typeof window.escapeHtml === 'function') {
+            return window.escapeHtml(valor);
+        }
+        if (valor === null || valor === undefined) return '';
+        return String(valor)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    };
     
     //obtener fecha de paraguay    
     function getDatePy(){
@@ -208,20 +221,22 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        // Escape cierra modal de producción
+        // Escape cierra únicamente modales activos sin recargar páginas innecesariamente
         if (event.key === "Escape") {
-            //cierra modal produccion
-            const modal = document.getElementById('modalProduccion');            
-            if (modal && modal.style.display === "flex") {
-                modal.style.display = "none";                
+            const modalProd = document.getElementById('modalProduccion');
+            if (modalProd && window.getComputedStyle(modalProd).display !== 'none') {
+                modalProd.style.display = 'none';
+                return;
             }
-            //cierra modal  
+
             const detalleModal = document.getElementById('detalleModal');
-            if (detalleModal && detalleModal.style.display === "flex") {                
-                detalleModal.style.display = "none";
-            }            
-            // refrescar vista produccion con la fecha actual del formulario
-            location.reload();
+            if (detalleModal && window.getComputedStyle(detalleModal).display !== 'none') {
+                detalleModal.style.display = 'none';
+                if (window.pendienteRecargaPorRendicion) {
+                    window.pendienteRecargaPorRendicion = false;
+                    location.reload();
+                }
+            }
         }
 
     });
@@ -343,14 +358,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 const horaStr = fechaObj.toLocaleTimeString('es-PY', {hour:'2-digit', minute:'2-digit'});
                 const suma = Number(p.total_factura || 0) + Number(p.vuelto || 0);
                 totalTarifas += Number(p.tarifa_detalle || 0);
+                const idProd = parseInt(p.id, 10) || 0;
 
-                const turnoBadge = `<span class="badge-turno"><img src="${p.url_icono}" alt="turno"> ${p.turno}</span>`;
+                const turnoBadge = `<span class="badge-turno"><img src="${esc(p.url_icono)}" alt="turno"> ${esc(p.turno)}</span>`;
 
                 const rendicionCell = (p.accion_nombre === 'Solo entrega')
                     ? `<td><span class="badge-check">✔️</span></td>`
                     : `<td>
                         <label class="switch">
-                            <input type="checkbox" class="toggle-rendicion" data-id="${p.id}" ${p.rendicion ? 'checked' : ''}>
+                            <input type="checkbox" class="toggle-rendicion" data-id="${idProd}" ${p.rendicion ? 'checked' : ''}>
                             <span class="slider"></span>
                         </label>
                     </td>`;
@@ -359,32 +375,34 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? Math.trunc(parseInt(p.vuelto, 10)).toLocaleString('es-PY') 
                     : '0';
 
+                const totalFacturaFmt = Math.trunc(parseInt(p.total_factura, 10) || 0).toLocaleString('es-PY');
+
                 tbody.innerHTML += `
                 <tr>
                     <td>
-                        <img src="${APP_BASE_PATH}/public/uploads/grupos/${p.icono}" alt="icono grupo" style="height:20px;vertical-align:middle;margin-right:5px;">
-                        <span>${p.grupo_nombre}</span>
+                        <img src="${APP_BASE_PATH}/public/uploads/grupos/${encodeURIComponent(p.icono || 'default.png')}" alt="icono grupo" style="height:20px;vertical-align:middle;margin-right:5px;">
+                        <span>${esc(p.grupo_nombre)}</span>
                     </td>
                     <td>${turnoBadge}</td>
                     <td>
                         <span class="badge-hora">
                             <img src="${APP_BASE_PATH}/public/images/hora_envio.png" alt="hora de envio">
-                            ${horaStr}
+                            ${esc(horaStr)}
                         </span>
                     </td>
                     
-                    <td>Gs. ${parseInt(p.tarifa_detalle).toLocaleString('es-PY')}</td>
+                    <td>Gs. ${(parseInt(p.tarifa_detalle, 10) || 0).toLocaleString('es-PY')}</td>
                     
                     <td>
-                        ${p.accion_nombre}
-                        ${suma > 0 ? `<br><span class="badge-pendiente" title="Total Gs.: ${Math.trunc(parseInt(p.total_factura, 10)).toLocaleString('es-PY')} # Vuelto Gs.: ${vuelto}">
+                        ${esc(p.accion_nombre)}
+                        ${suma > 0 ? `<br><span class="badge-pendiente" title="Total Gs.: ${esc(totalFacturaFmt)} # Vuelto Gs.: ${esc(vuelto)}">
                         Gs. ${suma.toLocaleString('es-PY')}</span>` : ''}
                     </td>
                     ${rendicionCell}
                     <td class="acciones-col hidden">
                         <form method="post" action="${APP_BASE_PATH}/produccion/delete" class="csrf-action-form" onsubmit="return confirm('¿Eliminar producción?')">
-                            <input type="hidden" name="id" value="${encodeURIComponent(p.id)}">
-                            <input type="hidden" name="csrf_token" value="${window.APP_CSRF_TOKEN}">
+                            <input type="hidden" name="id" value="${idProd}">
+                            <input type="hidden" name="csrf_token" value="${esc(window.APP_CSRF_TOKEN)}">
                             <button type="submit" class="btn btn-danger">&#128465; Eliminar</button>
                         </form>
                     </td>
@@ -426,10 +444,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if(closeModal){
         closeModal.addEventListener('click', () => {
             document.getElementById('detalleModal').style.display = 'none';
-            // refrescar vista produccion con la fecha actual del formulario
-            location.reload();
+            if (window.pendienteRecargaPorRendicion) {
+                window.pendienteRecargaPorRendicion = false;
+                location.reload();
+            }
         });
-    }    
+    }
 
     // Asignar evento a todos los botones de detalle
     document.querySelectorAll('.btn-detalle').forEach(btn => {
@@ -533,17 +553,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 // acumular tarifa
                 totalTarifas += Number(detalle.tarifa_detalle || 0);
 
+                const idDetalle = parseInt(detalle.id, 10) || 0;
+
                 tr.innerHTML = `
-                <td>${fechaStr}</td>
-                <td>${horaStr}</td>
-                <td>${detalle.accion_nombre}</td>
-                <td>${detalle.turno}</td>
-                <td>Gs. ${Number(detalle.tarifa_detalle).toLocaleString('es-PY')}</td>
+                <td>${esc(fechaStr)}</td>
+                <td>${esc(horaStr)}</td>
+                <td>${esc(detalle.accion_nombre)}</td>
+                <td>${esc(detalle.turno)}</td>
+                <td>Gs. ${Number(detalle.tarifa_detalle || 0).toLocaleString('es-PY')}</td>
                 <td>
                     <label class="switch">
                         <input type="checkbox" 
                             class="toggle-rendicion" 
-                            data-id="${detalle.id}" 
+                            data-id="${idDetalle}" 
                             ${detalle.rendicion ? 'checked' : ''}>
                         <span class="slider"></span>
                     </label>
@@ -552,6 +574,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <button class="btn btn-info">Editar</button>
                 </td>
                 `;
+
                 tbody.appendChild(tr);
             });
 
@@ -815,23 +838,23 @@ document.addEventListener('DOMContentLoaded', function () {
             Promise.all([
 
                 /*fetch riders*/
-                fetch(APP_BASE_PATH + '/produccion/getRidersByGrupoAjax?grupo=' + grupoId)
+                fetch(APP_BASE_PATH + '/produccion/getRidersByGrupoAjax?grupo=' + encodeURIComponent(grupoId))
                     .then(res => res.json())
                     .then(data => {
                     const riderSelect = document.getElementById('rider');
                     riderSelect.innerHTML = '<option value="">-- Seleccionar Rider --</option>';
                     data.forEach(r => {
-                        riderSelect.innerHTML += `<option value="${r.id}">${r.name}</option>`;
+                        riderSelect.innerHTML += `<option value="${parseInt(r.id, 10) || ''}">${esc(r.name)}</option>`;
                     });
                     }),
 
                 /*fetch tarifas*/    
-                fetch(APP_BASE_PATH + '/produccion/getTarifasByGrupoAjax?grupo=' + grupoId)
+                fetch(APP_BASE_PATH + '/produccion/getTarifasByGrupoAjax?grupo=' + encodeURIComponent(grupoId))
                     .then(res => res.json())
                     .then(data => {
                     tarifaSelect.innerHTML = '<option value="">-- Seleccionar Tarifa --</option>';
                     data.forEach(t => {
-                            tarifaSelect.innerHTML += `<option value="${t.id}">${parseInt(t.costo).toLocaleString()}</option>`;
+                            tarifaSelect.innerHTML += `<option value="${parseInt(t.id, 10) || ''}">${(parseInt(t.costo, 10) || 0).toLocaleString()}</option>`;
                         });
                     }),
 
@@ -1089,14 +1112,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const errorContainer = input.closest('.form-group')?.querySelector('.file-error-msg');
 
             const validarArchivo = () => {
-                const file = input.files;
+                const file = input.files?.[0];
                 
                 // Si no hay archivo seleccionado, es válido
                 if (!file) {
                     limpiarError();
                     return true;
                 }
-
+                
                 // Si supera el peso, bloqueamos todo y NO vaciamos el input
                 if (file.size > maxSizeBytes) {
                     const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
