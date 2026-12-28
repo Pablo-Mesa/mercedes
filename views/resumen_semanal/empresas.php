@@ -1,57 +1,75 @@
 <link rel="stylesheet" href="<?= BASE_PATH ?>/public/css/resumen_semanal.css?v=2">
 
-<div class="rs-header">
-    <div>
-        <p class="rs-period">
-            Período semanal: <strong>Lunes <?= htmlspecialchars($rango['inicio_legible']) ?></strong> al
-            <strong>Domingo <?= htmlspecialchars($rango['fin_legible']) ?></strong>
-        </p>
+<?php
+$anioActivo     = (int) ($anioActivo ?? ($rango['anio_iso'] ?? date('Y')));
+$puntoControlId = (int) ($puntoControlId ?? 0);
+$minSemana      = $rango['min_semana_iso'] ?? sprintf('%04d-W01', $anioActivo);
+$maxSemana      = $rango['max_semana_iso'] ?? sprintf('%04d-W53', $anioActivo);
+?>
+
+<div id="resumen-semanal-root"
+     data-vista="empresas"
+     data-anio-activo="<?= $anioActivo ?>"
+     data-punto-control-id="<?= $puntoControlId ?>"
+     data-semana-actual="<?= htmlspecialchars($rango['semana_iso']) ?>">
+
+    <div class="rs-header">
+        <div>
+            <p class="rs-period">
+                Período semanal: <strong>Lunes <?= htmlspecialchars($rango['inicio_legible']) ?></strong> al
+                <strong>Domingo <?= htmlspecialchars($rango['fin_legible']) ?></strong>
+            </p>
+        </div>
+
+        <div class="rs-nav-actions">
+            <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_anterior']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+               class="btn btn-outline btn-small">
+                ← Semana Anterior
+            </a>
+            <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_siguiente']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+               class="btn btn-outline btn-small">
+                Semana Siguiente →
+            </a>
+            <a href="<?= BASE_PATH ?>/resumen-semanal/riders?fecha=<?= urlencode($rango['fecha_inicio']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
+               class="btn btn-primary btn-small">
+                🛵 Ver Liquidación Riders
+            </a>
+        </div>
     </div>
 
-    <div class="rs-nav-actions">
-        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_anterior']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
-           class="btn btn-outline btn-small">
-            ← Semana Anterior
-        </a>
-        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas?fecha=<?= urlencode($rango['semana_siguiente']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
-           class="btn btn-outline btn-small">
-            Semana Siguiente →
-        </a>
-        <a href="<?= BASE_PATH ?>/resumen-semanal/riders?fecha=<?= urlencode($rango['fecha_inicio']) ?><?= $grupoId ? '&grupo=' . $grupoId : '' ?>"
-           class="btn btn-primary btn-small">
-            🛵 Ver Liquidación Riders
-        </a>
+    <!-- Panel de Filtros -->
+    <div class="panel mb-2">
+        <form method="GET"
+              action="<?= BASE_PATH ?>/resumen-semanal/empresas"
+              class="filter-form"
+              onsubmit="if(!this.grupo.value){this.grupo.disabled=true;}">
+        
+            <label for="semana">Semana:</label>
+            <input type="week"
+                   id="semana"
+                   name="semana"
+                   class="form-control"
+                   min="<?= htmlspecialchars($minSemana) ?>"
+                   max="<?= htmlspecialchars($maxSemana) ?>"
+                   value="<?= htmlspecialchars($rango['semana_iso']) ?>">
+
+            <label for="grupo">Empresa:</label>
+            <select id="grupo" name="grupo" class="form-control">
+                <option value="">Todas las empresas</option>
+                <?php foreach ($grupos as $g): ?>
+                    <option value="<?= (int) $g['id_grupo'] ?>"
+                        <?= ($grupoId === (int) $g['id_grupo']) ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($g['nombre']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
+            <a href="<?= BASE_PATH ?>/resumen-semanal/empresas" class="btn btn-outline">
+                <?= ($anioActivo === (int) date('Y')) ? 'Semana Actual' : 'Inicio Ejercicio' ?>
+            </a>
+        </form>
     </div>
-</div>
-
-<!-- Panel de Filtros -->
-<div class="panel mb-2">
-    <form method="GET"
-      action="<?= BASE_PATH ?>/resumen-semanal/empresas"
-      class="filter-form"
-      onsubmit="if(!this.grupo.value){this.grupo.disabled=true;}">
-    
-        <label for="semana">Semana:</label>
-        <input type="week"
-               id="semana"
-               name="semana"
-               class="form-control"
-               value="<?= htmlspecialchars($rango['semana_iso']) ?>">
-
-        <label for="grupo">Empresa:</label>
-        <select id="grupo" name="grupo" class="form-control">
-            <option value="">Todas las empresas</option>
-            <?php foreach ($grupos as $g): ?>
-                <option value="<?= (int) $g['id_grupo'] ?>"
-                    <?= ($grupoId === (int) $g['id_grupo']) ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($g['nombre']) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-
-        <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
-        <a href="<?= BASE_PATH ?>/resumen-semanal/empresas" class="btn btn-outline">Semana Actual</a>
-    </form>
 </div>
 
 <!-- Tarjetas KPI -->

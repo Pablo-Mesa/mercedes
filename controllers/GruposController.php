@@ -167,5 +167,6 @@ class GruposController extends BaseController {
         $view = 'grupos/tarifas';
         require __DIR__ . '/../views/layouts/main.php';
     }
+   
 
 }

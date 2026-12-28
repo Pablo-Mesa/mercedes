@@ -3,11 +3,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('sse-dashboard-root');
     if (!root) return;
 
-    const mesVista = parseInt(root.dataset.mes || '0', 10);
-    const mesActual = new Date().getMonth() + 1;
+    const basePath = window.APP_BASE_PATH || '';
+    const ahora = new Date();
+    const anioActual = ahora.getFullYear();
+    const mesActual = ahora.getMonth() + 1;
 
-    // Solo conectar SSE si se está viendo el mes actual
-    if (mesVista !== mesActual) return;
+    const anioVista = parseInt(root.dataset.anio || String(anioActual), 10);
+    const mesVista = parseInt(root.dataset.mes || String(mesActual), 10);
+
+    // 1. Reactividad ante cambios de Ejercicio (Año) o Punto de Control en el topbar
+    document.addEventListener('solver:contexto-cambiado', (event) => {
+        const nuevoAnio = parseInt(event.detail?.anio || String(anioVista), 10);
+        let mesDestino = mesVista;
+
+        if (nuevoAnio === anioActual && mesDestino > mesActual) {
+            mesDestino = mesActual;
+        }
+
+        const nextParams = new URLSearchParams({
+            mes: String(mesDestino)
+        });
+
+        window.location.href = `${basePath}/dashboard?${nextParams.toString()}`;
+    });
+
+    // 2. Solo conectar SSE si se está viendo el año y mes reales actuales
+    if (anioVista !== anioActual || mesVista !== mesActual) return;
 
     if (typeof NotificadorAudio !== 'undefined') {
         NotificadorAudio.inicializar('alerta-audio-bloqueado');

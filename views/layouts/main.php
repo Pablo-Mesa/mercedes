@@ -373,8 +373,10 @@ $adminOrOperaciones = in_array($currentRole, ['admin', 'operaciones'], true);
             <!-- JS específico de Punto de Control -->
             <script src="<?= BASE_PATH ?>/public/js/puntodecontrol.js?v=3"></script>
         <?php endif; ?>            
-        <?php if ($view === 'resumen_semanal/riders'): ?>
-            <script src="<?= BASE_PATH ?>/public/js/resumen_semanal_riders.js?v=2"></script>
+
+        <?php if (isset($view) && str_starts_with($view, 'resumen_semanal/')): ?>
+            <script src="<?= BASE_PATH ?>/public/js/resumen_semanal.js?v=2"></script>
         <?php endif; ?>
+
     </body>
 </html>

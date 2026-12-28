@@ -414,7 +414,12 @@ class ProduccionModel {
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     }
 
-    public function getProduccionPorDia(int $mes, int $anio, ?int $grupoId = null): array {
+    public function getProduccionPorDia(
+        int $mes,
+        int $anio,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
         $sql = "SELECT 
                     DATE(p.fecha_creacion) AS dia,
                     g.id_grupo,
@@ -426,76 +431,137 @@ class ProduccionModel {
                     SUM(CASE WHEN p.id_turno = 3 THEN 1 ELSE 0 END) AS noche,
                     SUM(t.costo) AS total_costo
                 FROM produccion p
-                JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
-                JOIN grupos g ON p.id_grupo = g.id_grupo
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
                 WHERE MONTH(p.fecha_creacion) = :mes 
-                AND YEAR(p.fecha_creacion) = :anio";
+                  AND YEAR(p.fecha_creacion) = :anio";
 
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+        }
+
+        if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
         }
 
         $sql .= " GROUP BY dia, g.id_grupo, g.nombre, g.icono
-                ORDER BY dia ASC, g.nombre ASC";
+                  ORDER BY dia ASC, g.nombre ASC";
 
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':mes', $mes, PDO::PARAM_INT);
         $stmt->bindValue(':anio', $anio, PDO::PARAM_INT);
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $stmt->bindValue(':punto_control_id', $puntoControlId, PDO::PARAM_INT);
+        }
+        if ($grupoId !== null && $grupoId > 0) {
             $stmt->bindValue(':grupo_id', $grupoId, PDO::PARAM_INT);
         }
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getProduccionResumenMensual(int $mes, int $anio, ?int $grupoId = null): array {
+    public function getProduccionResumenMensual(
+        int $mes,
+        int $anio,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
         $sql = "SELECT 
                     COUNT(DISTINCT p.id_rider) AS deliverys_activos_mes,
                     COUNT(*) AS total_envios_mes,
-                    SUM(t.costo) AS total_costo_mes
+                    COALESCE(SUM(t.costo), 0) AS total_costo_mes
                 FROM produccion p
-                JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
                 WHERE MONTH(p.fecha_creacion) = :mes 
-                AND YEAR(p.fecha_creacion) = :anio";
+                  AND YEAR(p.fecha_creacion) = :anio";
 
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+        }
+
+        if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
         }
 
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':mes', $mes, PDO::PARAM_INT);
         $stmt->bindValue(':anio', $anio, PDO::PARAM_INT);
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $stmt->bindValue(':punto_control_id', $puntoControlId, PDO::PARAM_INT);
+        }
+        if ($grupoId !== null && $grupoId > 0) {
             $stmt->bindValue(':grupo_id', $grupoId, PDO::PARAM_INT);
         }
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     }
 
-    public function getTotalesPorMes(int $mes, int $anio, ?int $grupoId = null): array {
+    public function getTotalesPorMes(
+        int $mes,
+        int $anio,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
         $sql = "SELECT 
                     COUNT(DISTINCT p.id_rider) AS deliverys_activos,
                     SUM(CASE WHEN p.id_turno = 1 THEN 1 ELSE 0 END) AS mañana,
                     SUM(CASE WHEN p.id_turno = 2 THEN 1 ELSE 0 END) AS tarde,
                     SUM(CASE WHEN p.id_turno = 3 THEN 1 ELSE 0 END) AS noche,
-                    SUM(t.costo) AS total_costo
+                    COALESCE(SUM(t.costo), 0) AS total_costo
                 FROM produccion p
-                JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                INNER JOIN detalles_tarifas t ON p.id_detalle_tarifa = t.id
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
                 WHERE MONTH(p.fecha_creacion) = :mes 
-                AND YEAR(p.fecha_creacion) = :anio";
+                  AND YEAR(p.fecha_creacion) = :anio";
 
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+        }
+
+        if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
         }
 
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':mes', $mes, PDO::PARAM_INT);
         $stmt->bindValue(':anio', $anio, PDO::PARAM_INT);
-        if ($grupoId) {
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $stmt->bindValue(':punto_control_id', $puntoControlId, PDO::PARAM_INT);
+        }
+        if ($grupoId !== null && $grupoId > 0) {
             $stmt->bindValue(':grupo_id', $grupoId, PDO::PARAM_INT);
         }
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function getMaxIdByMes(
+        int $mes,
+        int $anio,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): int {
+        $sql = "SELECT COALESCE(MAX(p.id), 0)
+                FROM produccion p
+                INNER JOIN grupos g ON p.id_grupo = g.id_grupo
+                WHERE MONTH(p.fecha_creacion) = :mes
+                  AND YEAR(p.fecha_creacion) = :anio";
+        $params = ['mes' => $mes, 'anio' => $anio];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
+
+        if ($grupoId !== null && $grupoId > 0) {
+            $sql .= " AND p.id_grupo = :grupo_id";
+            $params['grupo_id'] = $grupoId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
     }
 
     public function getProduccionesConDetalle_Deprecated(
@@ -866,24 +932,6 @@ class ProduccionModel {
         return $turnoModel->getByGrupo($grupoId);
     }
 
-    public function getMaxIdByMes(int $mes, int $anio, ?int $grupoId = null): int
-    {
-        $sql = "SELECT COALESCE(MAX(id), 0)
-                FROM produccion
-                WHERE MONTH(fecha_creacion) = :mes
-                  AND YEAR(fecha_creacion) = :anio";
-        $params = ['mes' => $mes, 'anio' => $anio];
-
-        if ($grupoId !== null && $grupoId > 0) {
-            $sql .= " AND id_grupo = :grupo_id";
-            $params['grupo_id'] = $grupoId;
-        }
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return (int) $stmt->fetchColumn();
-    }
-
     public function getAllProduccionConRiders(?string $fecha = null, ?int $puntoControlId = null): array
     {
         $sql = "SELECT p.id, p.id_rider, r.name AS rider_nombre,
@@ -1079,13 +1127,14 @@ class ProduccionModel {
         return ((int) ($row['total'] ?? 0)) . ':' . ((int) ($row['rendidos'] ?? 0));
     }
 
-    /**
+        /**
      * Resumen semanal agrupado por Empresa/Grupo (Postura 1: Facturación a empresas).
      */
     public function getResumenSemanalPorGrupo(
         string $fechaInicio,
         string $fechaFin,
-        ?int $grupoId = null
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "SELECT 
                     g.id_grupo,
@@ -1111,6 +1160,11 @@ class ProduccionModel {
             'fecha_fin'    => $fechaFin,
         ];
 
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
+
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
             $params['grupo_id'] = $grupoId;
@@ -1131,7 +1185,8 @@ class ProduccionModel {
     public function getResumenSemanalPorRider(
         string $fechaInicio,
         string $fechaFin,
-        ?int $grupoId = null
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "SELECT 
                     r.id AS rider_id,
@@ -1167,6 +1222,11 @@ class ProduccionModel {
             'fecha_fin'    => $fechaFin,
         ];
 
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
+
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";
             $params['grupo_id'] = $grupoId;
@@ -1183,12 +1243,13 @@ class ProduccionModel {
 
     /**
      * Obtiene el listado individual de servicios de un rider en una fecha específica
-     * (opcionalmente filtrado por grupo/empresa).
+     * (opcionalmente filtrado por grupo/empresa y punto de control).
      */
     public function getDetalleServiciosRiderPorFecha(
         int $riderId,
         string $fecha,
-        ?int $grupoId = null
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
     ): array {
         $sql = "SELECT 
                     p.id,
@@ -1213,6 +1274,11 @@ class ProduccionModel {
             'rider_id' => $riderId,
             'fecha'    => $fecha,
         ];
+
+        if ($puntoControlId !== null && $puntoControlId > 0) {
+            $sql .= " AND g.id_punto_control = :punto_control_id";
+            $params['punto_control_id'] = $puntoControlId;
+        }
 
         if ($grupoId !== null && $grupoId > 0) {
             $sql .= " AND p.id_grupo = :grupo_id";

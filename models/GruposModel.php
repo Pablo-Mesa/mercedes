@@ -149,4 +149,22 @@ class GruposModel
         return array_values($agrupados);
     }
 
+    /**
+     * Devuelve los grupos asociados a un Punto de Control específico.
+     */
+    public function getByPuntoControl(int $puntoControlId): array
+    {
+        $sql = "SELECT g.id_grupo, g.id_punto_control, g.nombre, g.icono, p.titulo AS punto_titulo, g.descripcion, g.activo
+                FROM grupos g
+                INNER JOIN punto_control p ON g.id_punto_control = p.id
+                WHERE g.id_punto_control = :punto_control_id
+                ORDER BY g.nombre ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':punto_control_id', $puntoControlId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }

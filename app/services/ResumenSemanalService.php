@@ -14,18 +14,24 @@ class ResumenSemanalService
     }
 
     /**
-     * Resuelve el rango exacto de Lunes a Domingo a partir de una semana ISO (YYYY-Www)
-     * o una fecha (YYYY-MM-DD). Si no se envía nada, toma la semana actual.
+     * Resuelve el rango exacto de Lunes a Domingo a partir de una semana ISO (YYYY-Www),
+     * una fecha (YYYY-MM-DD) o el ejercicio activo del topbar.
      */
-    public function resolverRangoSemana(?string $semanaIso = null, ?string $fechaReferencia = null): array
-    {
+    public function resolverRangoSemana(
+        ?string $semanaIso = null,
+        ?string $fechaReferencia = null,
+        ?int $anioActivo = null
+    ): array {
         $zonaHoraria = new DateTimeZone('America/Asuncion');
+        $hoy = new DateTimeImmutable('now', $zonaHoraria);
+        $anioActual = (int) $hoy->format('Y');
+        $anioContexto = ($anioActivo !== null && $anioActivo > 2000) ? $anioActivo : $anioActual;
         $lunes = null;
 
         if ($semanaIso !== null && preg_match('/^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/', trim($semanaIso), $m)) {
             $anio = (int) $m[1];
             $semana = (int) $m[2];
-            $lunes = (new DateTimeImmutable('now', $zonaHoraria))->setISODate($anio, $semana, 1);
+            $lunes = $hoy->setISODate($anio, $semana, 1);
         } elseif ($fechaReferencia !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($fechaReferencia))) {
             $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', trim($fechaReferencia), $zonaHoraria);
             if ($fecha !== false && $fecha->format('Y-m-d') === trim($fechaReferencia)) {
@@ -34,14 +40,22 @@ class ResumenSemanalService
         }
 
         if ($lunes === null) {
-            $hoy = new DateTimeImmutable('now', $zonaHoraria);
-            $lunes = $hoy->modify('monday this week');
+            if ($anioContexto === $anioActual) {
+                $lunes = $hoy->modify('monday this week');
+            } else {
+                $lunes = $hoy->setISODate($anioContexto, 1, 1);
+            }
         }
 
         $domingo = $lunes->modify('+6 days');
+        $anioIso = (int) $lunes->format('o');
+        $ultimaSemanaAnio = (new DateTimeImmutable(sprintf('%04d-12-28', $anioIso), $zonaHoraria))->format('W');
 
         return [
+            'anio_iso'         => $anioIso,
             'semana_iso'       => $lunes->format('o-\WW'),
+            'min_semana_iso'   => sprintf('%04d-W01', $anioIso),
+            'max_semana_iso'   => sprintf('%04d-W%s', $anioIso, $ultimaSemanaAnio),
             'fecha_inicio'     => $lunes->format('Y-m-d'),
             'fecha_fin'        => $domingo->format('Y-m-d'),
             'inicio_legible'   => $lunes->format('d/m/Y'),
@@ -49,15 +63,23 @@ class ResumenSemanalService
             'semana_anterior'  => $lunes->modify('-7 days')->format('Y-m-d'),
             'semana_siguiente' => $lunes->modify('+7 days')->format('Y-m-d'),
         ];
-
     }
 
     /**
      * Postura 1: Resumen semanal de facturación por Grupo/Empresa.
      */
-    public function obtenerResumenEmpresas(string $fechaInicio, string $fechaFin, ?int $grupoId = null): array
-    {
-        $filas = $this->produccionModel->getResumenSemanalPorGrupo($fechaInicio, $fechaFin, $grupoId);
+    public function obtenerResumenEmpresas(
+        string $fechaInicio,
+        string $fechaFin,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
+        $filas = $this->produccionModel->getResumenSemanalPorGrupo(
+            $fechaInicio,
+            $fechaFin,
+            $grupoId,
+            $puntoControlId
+        );
 
         $totales = [
             'empresas'  => count($filas),
@@ -106,9 +128,18 @@ class ResumenSemanalService
     /**
      * Postura 2: Liquidación semanal a Riders desglosada por Grupo/Empresa y por día (-20%).
      */
-    public function obtenerLiquidacionRiders(string $fechaInicio, string $fechaFin, ?int $grupoId = null): array
-    {
-        $filas = $this->produccionModel->getResumenSemanalPorRider($fechaInicio, $fechaFin, $grupoId);
+    public function obtenerLiquidacionRiders(
+        string $fechaInicio,
+        string $fechaFin,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
+        $filas = $this->produccionModel->getResumenSemanalPorRider(
+            $fechaInicio,
+            $fechaFin,
+            $grupoId,
+            $puntoControlId
+        );
 
         $zonaHoraria = new DateTimeZone('America/Asuncion');
         $lunesBase   = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaInicio, $zonaHoraria);
@@ -229,9 +260,18 @@ class ResumenSemanalService
     /**
      * Nivel 2: Detalle puntual de los servicios realizados por un rider en un día específico.
      */
-    public function obtenerDetalleServiciosDia(int $riderId, string $fecha, ?int $grupoId = null): array
-    {
-        $filas = $this->produccionModel->getDetalleServiciosRiderPorFecha($riderId, $fecha, $grupoId);
+    public function obtenerDetalleServiciosDia(
+        int $riderId,
+        string $fecha,
+        ?int $grupoId = null,
+        ?int $puntoControlId = null
+    ): array {
+        $filas = $this->produccionModel->getDetalleServiciosRiderPorFecha(
+            $riderId,
+            $fecha,
+            $grupoId,
+            $puntoControlId
+        );
 
         $servicios = [];
         $totales = [
@@ -275,5 +315,4 @@ class ResumenSemanalService
             'totales'   => $totales,
         ];
     }
-
 }
