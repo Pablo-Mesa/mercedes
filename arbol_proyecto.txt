@@ -1,0 +1,114 @@
+﻿├── app/
+│   │   └── repositories/
+│   │   └── services/
+├── cli/
+├── config/
+│   │   └── documentacion/
+│   │   └── migrations/
+├── controllers/
+├── helpers/
+├── libs/
+│   │   └── dompdf/
+│   │   └── PHPMailer/
+│   │   │   └── vendor/
+│   │   │   │   └── composer/
+│   │   │   │   └── dompdf/
+│   │   │   │   └── masterminds/
+│   │   │   │   └── sabberworm/
+│   │   │   │   │   └── dompdf/
+│   │   │   │   │   └── php-font-lib/
+│   │   │   │   │   └── php-svg-lib/
+│   │   │   │   │   │   └── lib/
+│   │   │   │   │   │   └── src/
+│   │   │   │   │   │   │   └── fonts/
+│   │   │   │   │   │   │   └── res/
+│   │   │   │   │   │   │   └── Adapter/
+│   │   │   │   │   │   │   └── Css/
+│   │   │   │   │   │   │   └── Exception/
+│   │   │   │   │   │   │   └── Frame/
+│   │   │   │   │   │   │   └── FrameDecorator/
+│   │   │   │   │   │   │   └── FrameReflower/
+│   │   │   │   │   │   │   └── Image/
+│   │   │   │   │   │   │   └── Positioner/
+│   │   │   │   │   │   │   └── Renderer/
+│   │   │   │   │   │   │   │   └── Content/
+│   │   │   │   │   │   └── maps/
+│   │   │   │   │   │   └── src/
+│   │   │   │   │   │   │   └── FontLib/
+│   │   │   │   │   │   │   │   └── EOT/
+│   │   │   │   │   │   │   │   └── Exception/
+│   │   │   │   │   │   │   │   └── Glyph/
+│   │   │   │   │   │   │   │   └── OpenType/
+│   │   │   │   │   │   │   │   └── Table/
+│   │   │   │   │   │   │   │   └── TrueType/
+│   │   │   │   │   │   │   │   └── WOFF/
+│   │   │   │   │   │   │   │   │   └── Type/
+│   │   │   │   │   │   └── src/
+│   │   │   │   │   │   │   └── Svg/
+│   │   │   │   │   │   │   │   └── Gradient/
+│   │   │   │   │   │   │   │   └── Surface/
+│   │   │   │   │   │   │   │   └── Tag/
+│   │   │   │   │   └── html5/
+│   │   │   │   │   │   └── bin/
+│   │   │   │   │   │   └── src/
+│   │   │   │   │   │   │   └── HTML5/
+│   │   │   │   │   │   │   │   └── Parser/
+│   │   │   │   │   │   │   │   └── Serializer/
+│   │   │   │   │   └── php-css-parser/
+│   │   │   │   │   │   └── src/
+│   │   │   │   │   │   │   └── Comment/
+│   │   │   │   │   │   │   └── CSSList/
+│   │   │   │   │   │   │   └── Parsing/
+│   │   │   │   │   │   │   └── Position/
+│   │   │   │   │   │   │   └── Property/
+│   │   │   │   │   │   │   └── Rule/
+│   │   │   │   │   │   │   └── RuleSet/
+│   │   │   │   │   │   │   └── Value/
+│   │   │   └── src/
+├── models/
+├── public/
+│   │   └── assets/
+│   │   └── css/
+│   │   └── images/
+│   │   └── js/
+│   │   └── uploads/
+│   │   │   └── icons/
+│   │   │   └── aboutdev/
+│   │   │   └── components/
+│   │   │   └── grupos/
+│   │   │   └── riders/
+├── storage/
+│   │   └── backups_pdf/
+│   │   └── backup_pdf/
+│   │   │   └── 2026/
+│   │   │   │   └── 11/
+├── test/
+├── tree-structure/
+├── views/
+│   │   └── aboutdev/
+│   │   └── asistencias/
+│   │   └── auth/
+│   │   └── components/
+│   │   └── configuraciones/
+│   │   └── grupos/
+│   │   └── herramientas/
+│   │   └── invitados/
+│   │   └── layouts/
+│   │   └── pdfs/
+│   │   └── produccion/
+│   │   └── resumen_semanal/
+│   │   └── riders/
+│   │   └── rider_asistencia/
+│   │   └── rider_produccion/
+│   │   └── tarifas/
+│   │   └── turnos/
+│   │   └── usuarios/
+│   │   │   └── icons/
+└── .gitignore
+└── .htaccess
+└── index.php
+└── login.php
+└── package.json
+└── pnpm-lock.yaml
+└── README.md
+└── setup.ps1

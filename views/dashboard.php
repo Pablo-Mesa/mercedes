@@ -47,7 +47,7 @@ $meses = [
     <p class="p-p0 row-left">
       <span class="font-basic" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span class="img-nav-icon"><?= render_icon('puntodecontrol', 'nav-icon') ?></span>
-        <span>Punto de control:</span>
+        
         <span class="badge-filtro">
           <?= htmlspecialchars($puntoDeControl['titulo'] ?? 'No asignado') ?>
         </span>
