@@ -859,11 +859,21 @@ document.addEventListener('DOMContentLoaded', function () {
                     }),
 
                 /*fetch turnos*/    
-                fetch(APP_BASE_PATH + '/produccion/getTurnosByGrupoAjax?grupo=' + grupoId)
+                fetch(APP_BASE_PATH + '/produccion/getTurnosByGrupoAjax?grupo=' + encodeURIComponent(grupoId))
                 .then(res => res.json())
                 .then(data => {
                     const turnoSelect = document.getElementById('turno');
                     turnoSelect.innerHTML = '<option value="">-- Seleccionar Turno --</option>';
+
+                    const turnosActivos = Array.isArray(data)
+                        ? data.filter(t => Number(t.is_active ?? 1) === 1)
+                        : [];
+
+                    if (turnosActivos.length === 0) {
+                        turnoSelect.value = '';
+                        actualizarIcono();
+                        return;
+                    }
 
                     // hora actual local (Asunción)
                     const now = new Date();
@@ -880,13 +890,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     let autoSelectedId = null;
 
-                    data.forEach(t => {
+                    turnosActivos.forEach(t => {
                         const inicio = timeToMinutes(t.hora_inicio);
                         const fin    = timeToMinutes(t.hora_fin);
 
                         const opt = document.createElement('option');
                         opt.value = t.id;
                         opt.textContent = `${t.turno} (${t.hora_inicio} - ${t.hora_fin})`;
+                        if (t.url_icono) {
+                            opt.dataset.icon = t.url_icono;
+                        }
 
                         // usar función que soporta rangos cruzando medianoche
                         if (isWithinRange(currentMinutes, inicio, fin)) {
@@ -896,16 +909,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         turnoSelect.appendChild(opt);
                     });
 
-                    // seleccionar automáticamente
-                    if (autoSelectedId) {
-                        turnoSelect.value = autoSelectedId;
-                    }
+                    // seleccionar automáticamente solo si hay un turno activo vigente
+                    turnoSelect.value = autoSelectedId ? String(autoSelectedId) : '';
+                    actualizarIcono();
 
                 }).catch(err => {
                     console.error('Error cargando turnos:', err);
                     const turnoSelect = document.getElementById('turno');
                     turnoSelect.innerHTML = '<option value="">Error al cargar turnos</option>';
-                }) 
+                    actualizarIcono();
+                })
 
             ])
             .catch(err => console.error('Error cargando datos:', err))

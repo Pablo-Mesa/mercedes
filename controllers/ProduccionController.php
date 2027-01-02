@@ -53,44 +53,97 @@ class ProduccionController extends BaseController
             return;
         }
 
-        $anioActivo = ContextoService::getAnioActivo();
+        $rolUsuario     = (string) ($_SESSION['user_role'] ?? '');
+        $esAdmin        = ($rolUsuario === 'admin');
+        $anioActivo     = ContextoService::getAnioActivo();
         $puntoControlId = ContextoService::getPuntoControlActivoId();
-        $fecha = $this->normalizarFechaConMargenAnual(null, $anioActivo);
-        $resultado = null;
-        $error = null;
+        $fecha          = $this->normalizarFechaConMargenAnual(null, $anioActivo);
+        $modo           = 'produccion';
+        $cantidadRiders = 4;
+        $resultado      = null;
+        $error          = null;
 
         if ($method === 'POST') {
-            $fecha = trim((string) ($_POST['fecha'] ?? ''));
-            $grupoId = null;
+            $fecha          = trim((string) ($_POST['fecha'] ?? $fecha));
+            $modo           = trim((string) ($_POST['modo'] ?? 'produccion'));
+            $cantidadRiders = max(1, min(20, (int) ($_POST['cantidad_riders'] ?? 4)));
+            $grupoId        = null;
 
-            if (($_SESSION['user_role'] ?? null) === 'operaciones') {
+            if ($rolUsuario === 'operaciones') {
                 $grupoId = (int) ($_SESSION['grupo_id'] ?? 0);
                 if ($grupoId <= 0) {
-                    $error = 'Tu sesión no tiene un grupo válido para poblar producción.';
+                    $error = 'Tu sesión no tiene un grupo válido para poblar datos.';
+                } elseif (!in_array($modo, ['produccion', 'llegadas'], true)) {
+                    $error = 'Tu rol solo permite poblar producción o llegadas de tu empresa.';
                 }
+            } elseif (!$esAdmin) {
+                $error = 'No tienes permisos para ejecutar la Máquina Pobladora.';
             }
 
             if ($error === null) {
                 try {
-                    $resultado = $this->produccionService->poblarProduccion(
-                        $fecha,
-                        (int) $_SESSION['user_id'],
-                        $grupoId,
-                        $grupoId === null ? $puntoControlId : null
-                    );
+                    require_once __DIR__ . '/../app/services/SystemPopulatorService.php';
+                    $pdo = $this->db ?? Database::getInstance()->getConnection();
+                    $systemPopulator = new SystemPopulatorService($pdo, $this->produccionService);
+
+                    switch ($modo) {
+                        case 'completo':
+                            $incluirProd = isset($_POST['incluir_produccion']);
+                            $resultado = $systemPopulator->poblarSistemaCompleto(
+                                $fecha,
+                                (int) $_SESSION['user_id'],
+                                $cantidadRiders,
+                                $incluirProd
+                            );
+                            break;
+
+                        case 'estructura':
+                            $resultado = $systemPopulator->poblarEstructuraEnPuntoControl($puntoControlId);
+                            break;
+
+                        case 'riders':
+                            $resultado = $systemPopulator->poblarRidersEnPuntoControl($puntoControlId, $cantidadRiders);
+                            break;
+
+                        case 'llegadas':
+                            $creadas = $systemPopulator->poblarLlegadas(
+                                $fecha,
+                                $grupoId,
+                                $grupoId === null ? $puntoControlId : null
+                            );
+                            $resultado = [
+                                'modo'                => 'llegadas',
+                                'asistencias_creadas' => $creadas,
+                            ];
+                            break;
+
+                        case 'produccion':
+                        default:
+                            $resProd = $this->produccionService->poblarProduccion(
+                                $fecha,
+                                (int) $_SESSION['user_id'],
+                                $grupoId,
+                                $grupoId === null ? $puntoControlId : null
+                            );
+                            $resultado = array_merge(['modo' => 'produccion'], $resProd);
+                            break;
+                    }
                 } catch (DomainException $exception) {
                     $error = $exception->getMessage();
-                } catch (PDOException $exception) {
+                } catch (Throwable $exception) {
                     error_log('[ProduccionController::boardPopulatingMachine] ' . $exception->getMessage());
-                    $error = 'No se pudo completar el poblado. Se revirtió la operación.';
+                    $error = 'No se pudo completar el poblado: ' . $exception->getMessage();
                 }
             }
         }
 
         $this->renderLayout('produccion/board_populating_machine', [
+            'esAdmin'          => $esAdmin,
             'anioActivo'       => $anioActivo,
             'puntoControlId'   => $puntoControlId,
             'fechaMaquina'     => $fecha,
+            'modoActual'       => $modo,
+            'cantidadRiders'   => $cantidadRiders,
             'resultadoMaquina' => $resultado,
             'errorMaquina'     => $error,
         ]);
@@ -123,7 +176,7 @@ class ProduccionController extends BaseController
             'id_usuario'        => $_SESSION['user_id'] ?? null,
             'id_rider'          => $_POST['id_rider'] ?? null,
             'id_detalle_tarifa' => $_POST['id_detalle_tarifa'] ?? null,
-            'id_turno'          => $_POST['id_turno'] ?? 1,
+            'id_turno'          => $_POST['id_turno'] ?? null,
             'id_grupo'          => $grupoId,
             'id_accion'         => $_POST['id_accion'] ?? null,
             'total_factura'     => trim($_POST['total_factura'] ?? ''),

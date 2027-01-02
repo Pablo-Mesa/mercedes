@@ -927,9 +927,10 @@ class ProduccionModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getTurnosByGrupo(int $grupoId): array {
+    public function getTurnosByGrupo(int $grupoId): array
+    {
         $turnoModel = new TurnoModel();
-        return $turnoModel->getByGrupo($grupoId);
+        return $turnoModel->getActivosByGrupo($grupoId);
     }
 
     public function getAllProduccionConRiders(?string $fecha = null, ?int $puntoControlId = null): array
@@ -1291,6 +1292,28 @@ class ProduccionModel {
         $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getTurnoActivoByIdYGrupo(int $turnoId, int $grupoId): ?array
+    {
+        if ($turnoId <= 0 || $grupoId <= 0) {
+            return null;
+        }
+
+        $sql = "SELECT id, turno, hora_inicio, hora_fin, id_grupo, is_active
+                FROM turnos
+                WHERE id = :turno_id
+                  AND id_grupo = :grupo_id
+                  AND is_active = 1
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'turno_id' => $turnoId,
+            'grupo_id' => $grupoId,
+        ]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
 }

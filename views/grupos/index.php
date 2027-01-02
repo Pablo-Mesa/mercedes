@@ -16,8 +16,7 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th>ID</th>                
-                <th>Punto de Control</th>                
+                <th>ID</th>                  
                 <th>Nombre</th>          
                 <th>Icono</th>      
                 <th>Descripción</th>
@@ -30,7 +29,6 @@
                 <?php foreach ($grupos as $g): ?>
                     <tr>
                         <td><?= $g['id_grupo']; ?></td>
-                        <td><?= htmlspecialchars($g['punto_titulo']); ?></td>
                         <td><?= htmlspecialchars($g['nombre']); ?></td>
                         <td>
                             <img src="<?= BASE_PATH ?>/public/uploads/grupos/<?= !empty($g['icono'])
@@ -45,19 +43,11 @@
                                 : '<span class="badge badge-danger">Inactivo</span>'; ?>
                         </td>                        
                         <td>
-                            <a href="<?= BASE_PATH ?>/grupos/editar?id=<?= (int)$g['id_grupo'] ?>" class="btn btn-small">Editar</a>
-                            <!--
-                            <a href="<?= BASE_PATH ?>/grupos/eliminar?id=<?= (int)$g['id_grupo'] ?>"
-                               class="btn btn-small btn-danger-outline"
-                               onclick="return confirm('¿Seguro que deseas eliminar este grupo?');">
-                                Eliminar
-                            </a>
-                            -->
+                            <a href="<?= BASE_PATH ?>/grupos/editar?id=<?= (int)$g['id_grupo'] ?>" class="btn btn-small">Editar</a>                           
                             <a href="<?= BASE_PATH ?>/grupos/asignar_tarifas?id=<?= $g['id_grupo'] ?>"
                                 class="btn btn-small">
                                 Tarifas
                             </a>
-
                             <a href="<?= BASE_PATH ?>/turnos?id=<?= $g['id_grupo'] ?>" class="btn btn-small mt-1">
                                 Gestionar Turnos
                             </a>

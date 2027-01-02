@@ -93,4 +93,20 @@ class TurnoModel
         return $stmt->execute(['id' => $id]);
     }
 
+    /**
+     * Devuelve únicamente los turnos activos asociados a un grupo.
+     */
+    public function getActivosByGrupo(int $id_grupo): array
+    {
+        $sql = "SELECT *
+                FROM turnos
+                WHERE id_grupo = :id_grupo
+                  AND is_active = 1
+                ORDER BY hora_inicio ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':id_grupo', $id_grupo, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }

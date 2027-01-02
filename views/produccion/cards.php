@@ -24,6 +24,7 @@ $turnoActualId        = $turnoActualId ?? null;
 $grupoIcono           = $grupoIcono ?? null;
 $detalleProduccion    = $detalleProduccion ?? [];
 $suma_total_tarifa    = 0;
+$suma_total_envios    = 0;
 ?>
 
 <!-- encabezado de la vista -->
@@ -187,20 +188,25 @@ $suma_total_tarifa    = 0;
               
               <strong>Tarifas</strong><br>
               <table class="tarifas-table">
-                <?php $i = 1; ?>
+                <?php
+                  $i = 1;
+                  $contador_envios = 0; 
+                ?>
                 <?php foreach ($p['tarifas'] as $t): ?>
                   <tr>
                     <td class="tarifa-num"><?= $i++ ?></td>
                     <td class="tarifa-costo"><?= number_format($t['costo'], 0, ',', '.') ?></td>
-                  </tr>
+                  </tr>                  
+                  <?php $contador_envios++; ?>
                 <?php endforeach; ?>
               </table>
               <hr class="nav-divider-dark">
-              
+               
               <strong>Producción:</strong><br>
               <span class="span-monto"><?= number_format($p['total_tarifa'], 0, ',', '.') ?></span>
             </div>                        
             <?php $suma_total_tarifa = $suma_total_tarifa + $p['total_tarifa']; ?>
+            <?php $suma_total_envios = $suma_total_envios + $contador_envios; ?>            
           <?php endforeach; ?>            
           
           <div class="rider-col-resume">            
@@ -219,13 +225,16 @@ $suma_total_tarifa    = 0;
                 </div>
                 <div class="resumen-separador"></div>
                 <div class="resumen-fila">
-                    <span> <?= number_format($suma_total_tarifa, 0, ',', '.') ?> </span>
-                    <span> 0 </span>                    
+                    <span> <?= $suma_total_envios ?> </span>
+                    <span> <?= number_format($suma_total_tarifa, 0, ',', '.') ?> </span>                    
                 </div>
                 <div class="resumen-separador"></div>
             </div>
           </div>
-          <?php $suma_total_tarifa = 0; ?>
+          <?php
+            $suma_total_tarifa = 0;
+            $suma_total_envios = 0;
+          ?>
         </div>        
       </div>             
     <?php endif; ?>

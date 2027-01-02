@@ -18,6 +18,18 @@ class ProduccionService
             $errors[] = 'Usuario no válido.';
         }
 
+        $idGrupo = isset($payload['id_grupo']) ? (int) $payload['id_grupo'] : 0;
+        if ($idGrupo <= 0) {
+            $errors[] = 'Debe seleccionar una empresa válida.';
+        }
+
+        $idTurno = isset($payload['id_turno']) ? (int) $payload['id_turno'] : 0;
+        if ($idTurno <= 0) {
+            $errors[] = 'Debe seleccionar un turno.';
+        } elseif ($idGrupo > 0 && !$this->produccionModel->getTurnoActivoByIdYGrupo($idTurno, $idGrupo)) {
+            $errors[] = 'El turno seleccionado no está activo o no pertenece a la empresa.';
+        }
+
         if (!isset($payload['id_rider']) || (int) $payload['id_rider'] <= 0) {
             $errors[] = 'Debe seleccionar un rider.';
         }

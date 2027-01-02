@@ -167,7 +167,12 @@ class ContextoService
     {
         $anios = [$anioActual];
         try {
-            $stmt = $db->query("SELECT DISTINCT YEAR(fecha) AS anio FROM produccion WHERE fecha IS NOT NULL ORDER BY anio DESC");
+            $stmt = $db->query("
+                SELECT DISTINCT YEAR(fecha_creacion) AS anio
+                FROM produccion
+                WHERE fecha_creacion IS NOT NULL
+                ORDER BY anio DESC
+            ");
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $y = (int)($row['anio'] ?? 0);
                 if ($y > 2000 && !in_array($y, $anios, true)) {
@@ -180,4 +185,5 @@ class ContextoService
         rsort($anios);
         return $anios;
     }
+
 }
